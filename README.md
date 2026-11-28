@@ -1,37 +1,64 @@
 # MacSOC
 
-Modular macOS Blue Team & Digital Forensics Workbench.
+Local-first, read-only macOS security investigation workbench. Python orchestrates
+modules, detection, storage, and reporting; Swift handles native macOS APIs.
+Supports Apple Silicon and Intel. No blocking, authorization decisions, file
+deletion, or automatic remediation.
 
-Local-first, modular, keyboard-driven security investigation toolkit for
-macOS (Apple Silicon + Intel). Python orchestrates modules, detection,
-reporting, and integrations; Swift handles native macOS APIs where required.
+## Setup
 
-## Structure
+```sh
+scripts/dev_setup.sh          # creates .venv and installs the package + dev deps
+```
 
-- `schemas/` — frozen JSON schemas for module manifests, observations,
-  events, findings, evidence, IOCs, detection rules, and module results.
-- `core/contracts/` — frozen shared module interface:
-  `SecurityModule`, `ModuleResult`, `Observation`, `Event`, `Finding`,
-  `Evidence`, `IOC`, severity/confidence enums, and `CollectionGap`.
-- `modules/` — independent investigation modules (one directory per module).
-- `rules/` — declarative, versioned YAML detection rules.
-- `native/` — Swift native components (Endpoint Security, ...).
-- `integrations/` — third-party tool adapters (YARA, ClamAV, ...).
-- `scripts/` — scoped test, lint, and dev-setup helpers.
-- `docs/architecture/` — architecture, threat model, feasibility notes.
-- `docs/adr/` — architecture decision records.
+Requires Python 3.12+. Use the pinned `.venv/bin/python` for all commands below.
+
+## Usage
+
+**Interactive workbench** (keyboard-driven Textual TUI):
+
+```sh
+.venv/bin/python -m apps.workbench
+```
+
+**Launcher CLI** — list modules or run one by id (no full scan):
+
+```sh
+.venv/bin/python -m apps.launcher list
+.venv/bin/python -m apps.launcher run proc_hunter
+```
+
+Available module ids: `system_profiler`, `proc_hunter`, `persistence_hunter`,
+`account_hunter`, `net_hunter`, `log_hunter`, `device_hunter`, `malware_hunter`,
+`file_hunter`, `browser_hunter`, `privacy_hunter`, `hardening_audit`,
+`extension_hunter`, `vuln_hunter`, `forensic_kit`, `data_guard`. Each run prints
+a schema-valid `ModuleResult` as JSON. Module manifests (permissions, options,
+read-only execution) live in `modules/<name>/manifest.yaml`.
+
+**Native components** (optional, independent track): see
+`native/docs/native-install.md`. Endpoint Security collection is notification-only.
+
+## Layout
+
+- `schemas/`, `core/contracts/` — frozen JSON schemas and shared module interface.
+- `core/` — module manager, execution, storage, detection, findings, event bus.
+- `modules/`, `rules/` — investigation modules and declarative YAML detection rules.
+- `apps/workbench/`, `apps/launcher/` — TUI and CLI.
+- `native/`, `integrations/` — Swift components and third-party adapters.
+- `docs/First.md` — full product specification; `docs/plans/` — execution plans.
 
 ## Development
 
 ```sh
-scripts/dev_setup.sh
-scripts/test.sh core/contracts/
-scripts/lint.sh
+scripts/test.sh core/contracts/   # scoped tests: always pass an explicit path
+scripts/lint.sh                   # shell-script checks
+ruff check .                      # Python lint
+ruff format .                     # Python formatting
+.venv/bin/python -m pytest -q     # full suite (release validation only)
 ```
 
-Tests must always target an explicit path — never run bare `pytest` while
-other agents' code is incomplete. See `CONTRIBUTING.md` for the ownership
-and DONE protocol, and `docs/First.md` for the full product specification.
+Write synthetic fixtures only — never use the developer's Mac as test data.
+See `CONTRIBUTING.md` for ownership/test conventions.
 
 ## License
 

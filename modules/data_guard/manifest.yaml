@@ -5,7 +5,7 @@ description: Behavioral monitoring for ransomware-like activity and possible dat
 platform:
   os: macos
   architectures: [arm64, x86_64]
-  minimum_macos: 13.0
+  minimum_macos: "13.0"
 execution:
   mode: continuous
   read_only: true

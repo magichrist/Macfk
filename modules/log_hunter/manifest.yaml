@@ -9,7 +9,7 @@ description: >
 platform:
   os: macos
   architectures: [arm64, x86_64]
-  minimum_macos: 13.0
+  minimum_macos: "13.0"
 execution:
   mode: snapshot
   read_only: true

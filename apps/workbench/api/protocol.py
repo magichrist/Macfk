@@ -261,7 +261,7 @@ class MacSOCCoreAPI:
                     healthy=descriptor.healthy,
                     issues=list(descriptor.issues),
                     permissions_missing=list(descriptor.permissions_missing),
-                    dependencies=list(descriptor.dependencies),
+                    dependencies=list(descriptor.deps_missing),
                     last_execution=self._last_execution(descriptor.module_id),
                     output_summary=self._output_summary(descriptor),
                     can_launch=ok,
