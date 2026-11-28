@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>name</key>
+	<string>alice</string>
+	<key>uid</key>
+	<integer>501</integer>
+	<key>gid</key>
+	<integer>20</integer>
+	<key>shell</key>
+	<string>/bin/zsh</string>
+	<key>home</key>
+	<string>/Users/alice</string>
+	<key>realname</key>
+	<string>Alice Example</string>
+	<key>created</key>
+	<integer>1700000000</integer>
+</dict>
+</plist>

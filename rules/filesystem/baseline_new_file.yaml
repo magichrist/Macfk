@@ -1,0 +1,25 @@
+id: MAC-FILE-BASELINE-NEW-FILE-001
+name: New file since baseline snapshot
+version: 1
+severity: low
+confidence: low
+scope:
+  module: file_hunter
+conditions:
+  all:
+    - field: attributes.baseline_status
+      operator: equals
+      value: new
+explanation: >
+  A file exists that was not present in the last baseline snapshot. New files
+  are expected during normal use (installs, updates, downloads); this rule
+  surfaces them for review rather than asserting suspicion.
+false_positive_notes:
+  - Legitimate software installations and updates
+  - User downloads and document creation
+recommended_actions:
+  - Confirm the file was expected (install, download, user action)
+  - Inspect signature, provenance, and hash reputation if unexpected
+references: []
+tests:
+  - modules/file_hunter/tests/fixtures/baseline_new_file_observation.json

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://macsoc.dev/schemas/event.schema.json",
+  "title": "MacSOC Event",
+  "description": "Activity observed at a particular time. Process identity includes PID and process start time to account for PID reuse.",
+  "type": "object",
+  "required": ["event_id", "timestamp", "event_type", "process_identity", "event_source"],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "description": "Globally unique event identifier"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC event timestamp"
+    },
+    "event_type": {
+      "type": "string",
+      "description": "Event type, e.g. process_exec, file_modified, socket_connect"
+    },
+    "process_identity": {
+      "type": "object",
+      "required": ["pid"],
+      "properties": {
+        "pid": {
+          "type": "integer"
+        },
+        "start_time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Process start time to disambiguate PID reuse"
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "uid": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": true
+    },
+    "user_identity": {
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "integer"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "object_identity": {
+      "type": "object",
+      "description": "The object the event acts on, e.g. a file path or socket address",
+      "additionalProperties": true
+    },
+    "event_source": {
+      "type": "string",
+      "description": "Event source, e.g. Endpoint Security, FSEvents, Unified Log"
+    },
+    "raw_evidence_reference": {
+      "type": ["string", "null"],
+      "description": "Reference to raw evidence for this event"
+    }
+  },
+  "additionalProperties": true
+}

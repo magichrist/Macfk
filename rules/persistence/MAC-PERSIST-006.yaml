@@ -1,0 +1,27 @@
+id: MAC-PERSIST-006
+name: Duplicate persistence label within the same launchd domain
+version: 1
+severity: low
+confidence: high
+scope:
+  module: persistence_hunter
+conditions:
+  all:
+    - field: persistence.duplicate_label
+      operator: equals
+      value: true
+explanation: >
+  Multiple launchd property lists share the same label within one launchd
+  domain. Only one job with a given label can be loaded at a time; duplicates
+  may indicate shadowing, installation errors, or confusion about which item
+  is active.
+false_positive_notes:
+  - Different file names deliberately sharing a label across software versions
+recommended_actions:
+  - Inspect all items sharing the label
+  - Confirm which item is loaded via launchctl
+  - Remove or rename redundant items
+references:
+  - https://example.com/docs/persistence-duplicate-label
+tests:
+  - fixtures/obs-persist-duplicate-label.json

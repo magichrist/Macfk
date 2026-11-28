@@ -1,0 +1,36 @@
+id: MAC-PROC-002
+name: Unsigned executable running from a temporary or user-writable directory
+version: 1
+severity: high
+confidence: medium
+scope:
+  module: proc_hunter
+conditions:
+  all:
+    - field: executable.path
+      operator: matches
+      value: "^/(?:tmp|private/var/folders)|^/Users/[^/]+/(?:Downloads|Desktop|Documents|Library|tmp)/"
+    - field: code_signing.signed
+      operator: equals
+      value: false
+    - field: executable.exists
+      operator: equals
+      value: true
+explanation: >
+  An unsigned executable is running from a temporary directory or a
+  user-writable location such as Downloads or Desktop. Unsigned code is not
+  malware by itself and must never be classified as malicious on that basis
+  alone; the location combination is what warrants investigation.
+false_positive_notes:
+  - Developer tools and ad-hoc-signed binaries run from user directories
+  - Installers and updaters that execute from Downloads
+  - Never treat unsigned as malware by itself
+recommended_actions:
+  - Inspect executable signature, Team ID, and notarization status
+  - Verify executable ownership and creation timestamp
+  - Check the executable hash against threat intelligence (opt-in only)
+  - Correlate with the parent process and network evidence
+references:
+  - https://example.com/docs/process-unsigned-temp-executable
+tests:
+  - fixtures/obs-proc-unsigned-temp.json

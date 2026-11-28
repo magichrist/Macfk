@@ -1,0 +1,35 @@
+id: MAC-PERSIST-005
+name: Enabled persistence item references an unsigned executable
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: persistence_hunter
+conditions:
+  all:
+    - field: executable.path
+      operator: exists
+      value: true
+    - field: code_signing.signed
+      operator: equals
+      value: false
+    - field: persistence.enabled
+      operator: equals
+      value: true
+explanation: >
+  An enabled persistence item launches an executable that is not code-signed.
+  Unsigned code is not malware by itself and must never be classified as
+  malicious on that basis alone, but an unsigned persistent executable warrants
+  inspection of its origin and behavior.
+false_positive_notes:
+  - Developer tools and ad-hoc-signed binaries used in testing
+  - Open-source software distributed without code signing
+  - Never treat unsigned as malware by itself
+recommended_actions:
+  - Inspect executable origin and creation timestamp
+  - Check executable hash against threat intelligence (opt-in only)
+  - Correlate with process execution and network evidence
+references:
+  - https://example.com/docs/persistence-unsigned
+tests:
+  - fixtures/obs-persist-unsigned-executable.json

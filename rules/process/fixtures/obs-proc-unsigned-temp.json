@@ -1,0 +1,46 @@
+{
+  "observation_id": "obs-proc-unsigned-temp-1",
+  "module_id": "proc_hunter",
+  "source": "ps",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "process",
+  "object_identifier": "4321",
+  "evidence_reference": null,
+  "attributes": {
+    "process": {
+      "pid": 4321,
+      "ppid": 1,
+      "uid": 501,
+      "gid": 20,
+      "user": "alice",
+      "group": "staff",
+      "name": "evil",
+      "path": "/tmp/evil.app/Contents/MacOS/evil",
+      "args": ["--beacon"],
+      "start_time": "2026-01-01T00:10:00+00:00",
+      "cpu_percent": 12.5,
+      "mem_bytes": 41943040
+    },
+    "parent": {
+      "pid": 1,
+      "name": "launchd",
+      "path": "/sbin/launchd"
+    },
+    "executable": {
+      "path": "/tmp/evil.app/Contents/MacOS/evil",
+      "args": ["--beacon"],
+      "exists": true,
+      "sha256": "eee22222"
+    },
+    "code_signing": {
+      "signed": false,
+      "status": "unsigned",
+      "signer": "none",
+      "team_id": null,
+      "signing_identifier": null,
+      "notarized": false,
+      "authorities": [],
+      "error": null
+    }
+  }
+}

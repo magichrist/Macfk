@@ -1,0 +1,26 @@
+id: HARD-002
+name: FileVault disk encryption is not enabled
+version: 1
+severity: high
+confidence: high
+scope:
+  module: hardening_audit
+conditions:
+  all:
+    - field: check
+      operator: equals
+      value: filevault
+    - field: enabled
+      operator: equals
+      value: false
+explanation: >
+  FileVault full-disk encryption is not enabled; data on the volume is not
+  protected at rest.
+false_positive_notes:
+  - FileVault recovery in progress (transient state)
+recommended_actions:
+  - Enable FileVault in System Settings > Privacy & Security
+references:
+  - https://support.apple.com/guide/mac-help/protect-your-data-with-filevault-mh10616/mac
+tests:
+  - modules/hardening_audit/tests/fixtures/fdesetup_off.txt

@@ -1,0 +1,14 @@
+{
+  "observation_id": "obs-acct-auth-1",
+  "module_id": "account_hunter",
+  "source": "auth_log",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "authentication",
+  "object_identifier": "authentication",
+  "attributes": {
+    "authentication": {
+      "failed_count": 12
+    }
+  },
+  "evidence_reference": null
+}

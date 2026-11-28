@@ -1,0 +1,25 @@
+id: MAC-VULN-003
+name: Known vulnerable library detected
+version: 1
+severity: high
+confidence: high
+scope:
+  module: vuln_hunter
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: library
+    - field: attributes.vulnerable
+      operator: equals
+      value: true
+explanation: "A loaded or installed library matches a known vulnerable version. Prioritize update or removal of the library and any binaries linking it."
+false_positive_notes:
+  - "Confirm the library is actually loaded/linked, not merely present on disk."
+  - "Verify the CVE applies to this vendor build (backported patches may apply)."
+recommended_actions:
+  - "Update the library to a fixed version."
+  - "Identify and restart processes loading the vulnerable library."
+references:
+  - "First.md §3 Module 13 — VulnHunter"
+tests: []

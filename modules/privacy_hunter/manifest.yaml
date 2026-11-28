@@ -1,0 +1,28 @@
+id: privacy_hunter
+name: PrivacyHunter
+version: 1.0.0
+description: Audits Transparency, Consent, and Control (TCC) permissions granted to applications and services.
+platform:
+  os: macos
+  architectures: [arm64, x86_64]
+  minimum_macos: "13.0"
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 300
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: |
+    PrivacyHunter only reads the TCC database and application bundles. It never
+    modifies TCC and never silently changes any permission. Full Disk Access is
+    needed to read TCC databases for other users and protected locations; without
+    it the module reports a collection gap instead of pretending the system is
+    fully audited.
+dependencies: []
+outputs:
+  - observation
+  - finding
+  - evidence_reference

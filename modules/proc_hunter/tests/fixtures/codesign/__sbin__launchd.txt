@@ -1,0 +1,6 @@
+Executable=/sbin/launchd
+Identifier=com.apple.launchd
+Format=Mach-O executable (x86_64 arm64e)
+signed
+Authority=Apple Mac OS Application Signing
+Authority=Apple Root CA

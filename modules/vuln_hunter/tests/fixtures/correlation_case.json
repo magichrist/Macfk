@@ -1,0 +1,9 @@
+{
+  "description": "Synthetic correlation case observations for offline testing (T-07-07). Investigation patterns, not proof.",
+  "observations": [
+    {"object_type": "executable", "object_identifier": "/tmp/installer", "attributes": {}},
+    {"object_type": "signature", "object_identifier": "sig-1", "attributes": {"signature": "unsigned"}},
+    {"object_type": "persistence", "object_identifier": "com.example.launchagent", "attributes": {}},
+    {"object_type": "process_execution", "object_identifier": "exec-1", "attributes": {}}
+  ]
+}

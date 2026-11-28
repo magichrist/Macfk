@@ -1,0 +1,41 @@
+{
+  "id": "MAC-PERSIST-001",
+  "name": "LaunchAgent references temporary executable",
+  "version": 1,
+  "severity": "HIGH",
+  "confidence": "HIGH",
+  "scope": {
+    "module": "persistence_hunter"
+  },
+  "conditions": {
+    "all": [
+      {
+        "field": "executable.path",
+        "operator": "is_under",
+        "value": "/tmp"
+      },
+      {
+        "field": "persistence.enabled",
+        "operator": "equals",
+        "value": true
+      }
+    ]
+  },
+  "explanation": "An enabled persistence item references an executable inside a temporary directory.",
+  "false_positive_notes": [
+    "Authorized developer testing environments",
+    "Known software installers"
+  ],
+  "recommended_actions": [
+    "Inspect executable signature",
+    "Verify executable ownership",
+    "Examine creation timestamps",
+    "Correlate with process and network evidence"
+  ],
+  "references": [
+    "https://developer.apple.com/documentation/launchd"
+  ],
+  "disabled": false,
+  "expires": null,
+  "tests": ["modules/persistence_hunter/tests/fixtures/rules/MAC-PERSIST-001/"]
+}

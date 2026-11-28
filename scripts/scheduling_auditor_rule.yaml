@@ -1,0 +1,48 @@
+id: MAC-PERSIST-SCHED-001
+name: Suspicious scheduling persistence (launchd/cron from a temp location or world-writable job)
+version: 1
+severity: HIGH
+confidence: MEDIUM
+scope:
+  module: persistence_hunter
+conditions:
+  any:
+    - all:
+        - field: source
+          operator: equals
+          value: launchd
+        - any:
+            - field: executable.path
+              operator: is_under
+              value: /tmp
+            - field: executable.path
+              operator: is_under
+              value: /private/var/folders
+            - field: plist.world_writable
+              operator: equals
+              value: true
+    - all:
+        - field: source
+          operator: equals
+          value: cron
+        - field: executable.path
+          operator: is_under
+          value: /tmp
+explanation: >
+  A launchd job or cron entry that launches an executable from a temporary
+  directory (/tmp or per-user temporary folders) is a common macOS persistence
+  technique: the executable does not live in an installed location and can be
+  replaced or re-launched on each boot. A world-writable launchd plist can be
+  tampered with by any local user to redirect execution.
+false_positive_notes:
+  - Authorized developer tools that intentionally run from /tmp
+  - Software installers that stage or execute from temporary folders
+  - System-provided launchd jobs under /System/Library (verify before acting)
+recommended_actions:
+  - Inspect executable signature, Team ID, and notarization status
+  - Verify plist ownership and compare against a known-good baseline
+  - Hash the executable and check threat intelligence
+  - Correlate with process execution and network evidence
+references:
+  - https://example.com/docs/persistence-launchd-temp-executable
+  - https://example.com/docs/persistence-cron-temp-executable

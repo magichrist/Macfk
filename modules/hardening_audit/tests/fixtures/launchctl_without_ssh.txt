@@ -1,0 +1,2 @@
+PID  Status  Label
+-  0   com.apple.syslogd

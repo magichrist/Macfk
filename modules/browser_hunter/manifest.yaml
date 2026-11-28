@@ -1,0 +1,32 @@
+id: browser_hunter
+name: BrowserHunter
+version: 1.0.0
+description: Browser security and browser-related compromise investigation — browser enumeration and versions, extensions (IDs, permissions), native messaging hosts, managed policies, download/quarantine metadata, browser-related persistence; sensitive DB metadata only under an explicit forensic profile.
+
+platform:
+  os: macos
+  architectures:
+    - arm64
+    - x86_64
+
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 300
+
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: >
+    Root and Full Disk Access are optional. Without them, protected paths are
+    reported as collection gaps and the module reports PARTIAL instead of
+    failing. No system modification is ever performed.
+
+dependencies: []
+
+outputs:
+  - observation
+  - finding
+  - evidence_reference

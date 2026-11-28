@@ -1,0 +1,28 @@
+id: MAC-ACCT-005
+name: Abnormal failed login count
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: account_hunter
+conditions:
+  all:
+    - field: authentication.failed_count
+      operator: is_over
+      value: 5
+explanation: >
+  The authentication log shows more failed logins than the configured
+  threshold. Repeated failures can indicate password spraying or brute-force
+  activity; investigate the source accounts and addresses.
+false_positive_notes:
+  - Users mistyping passwords after a password change
+  - Service accounts with expired credentials
+  - Adjust the failed_login_threshold in the module configuration as needed
+recommended_actions:
+  - Identify the accounts and source addresses involved
+  - Correlate with successful logins from the same sources
+  - Consider account lockout policy review
+references:
+  - https://example.com/docs/account-failed-logins
+tests:
+  - fixtures/obs-acct-failed-logins.json

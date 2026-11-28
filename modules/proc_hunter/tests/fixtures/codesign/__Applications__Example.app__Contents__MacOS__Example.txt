@@ -1,0 +1,8 @@
+Executable=/Applications/Example.app/Contents/MacOS/Example
+Identifier=com.example.Example
+Format=app bundle with Mach-O universal (x86_64 arm64e)
+TeamID=ABCD1234
+signed
+Authority=Developer ID Application: Example Inc. (ABCD1234)
+Authority=Developer ID Certification Authority
+Authority=Apple Root CA

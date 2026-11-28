@@ -1,0 +1,8 @@
+Executable=/usr/libexec/sysd
+Identifier=com.apple.sysd
+Format=Mach-O executable (x86_64)
+TeamIdentifier=
+signed
+Authority=Apple Mac OS Application Signing
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA

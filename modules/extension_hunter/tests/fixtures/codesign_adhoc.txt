@@ -1,0 +1,3 @@
+Executable=/Applications/DevTool.app/Contents/MacOS/DevTool
+Identifier=com.example.devtool
+CodeDirectory v=20200 size=227 flags=0x0(adhoc) hashes=3+3 location=embedded

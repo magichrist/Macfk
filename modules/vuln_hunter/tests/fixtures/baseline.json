@@ -1,0 +1,19 @@
+{
+  "description": "Synthetic baseline snapshot for offline testing (T-07-06 / T-07-08). Scoped to one host; not universal.",
+  "version": "v1",
+  "scope": {
+    "os_build": "23A100",
+    "hardware": "arm64",
+    "user": "alice",
+    "config": {}
+  },
+  "created_at": "2026-01-15T00:00:00+00:00",
+  "processes": {
+    "mdworker": {"path": "/usr/libexec/mdworker", "user": "root"},
+    "WindowServer": {"path": "/System/Library/PrivateFrameworks/...", "user": "root"}
+  },
+  "executables": {},
+  "persistence": {},
+  "network_destinations": {},
+  "applications": {}
+}

@@ -1,0 +1,25 @@
+id: HARD-006
+name: Guest account is enabled
+version: 1
+severity: low
+confidence: high
+scope:
+  module: hardening_audit
+conditions:
+  all:
+    - field: check
+      operator: equals
+      value: guest_account
+    - field: enabled
+      operator: equals
+      value: true
+explanation: >
+  The Guest account is enabled, allowing unauthenticated local access.
+false_positive_notes:
+  - Intentionally enabled for shared kiosk use
+recommended_actions:
+  - Disable the guest account unless intentionally required
+references:
+  - https://support.apple.com/guide/mac-help/control-access-to-your-mac-mh10705/mac
+tests:
+  - modules/hardening_audit/tests/fixtures/dscl_guest_exists.txt

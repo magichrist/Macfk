@@ -1,0 +1,107 @@
+{
+  "agent_id": "agent-01",
+  "plan_file": "docs/plans/agents/agent-01-core-platform.md",
+  "status": "DONE",
+  "updated_at": "2026-11-28T12:30:00Z",
+  "tasks": [
+    {
+      "id": "T-01-01",
+      "status": "DONE",
+      "evidence": "python -m pytest core/module_manager/tests/ -q → 12 passed",
+      "note": null
+    },
+    {
+      "id": "T-01-02",
+      "status": "DONE",
+      "evidence": "python -m pytest core/execution/tests/ -q → 20 passed (subprocess runner + engine)",
+      "note": null
+    },
+    {
+      "id": "T-01-03",
+      "status": "DONE",
+      "evidence": "python -m pytest core/permissions/tests/ -q → 10 passed",
+      "note": null
+    },
+    {
+      "id": "T-01-04",
+      "status": "DONE",
+      "evidence": "python -m pytest core/event_bus/tests/ -q → 11 passed",
+      "note": null
+    },
+    {
+      "id": "T-01-05",
+      "status": "DONE",
+      "evidence": "python -m pytest core/normalization/tests/ -q → 4 passed",
+      "note": "pre-existing implementation verified"
+    },
+    {
+      "id": "T-01-06",
+      "status": "DONE",
+      "evidence": "python -m pytest core/storage/tests/ -q → 12 passed",
+      "note": "pre-existing implementation verified"
+    },
+    {
+      "id": "T-01-07",
+      "status": "DONE",
+      "evidence": "python -m pytest core/findings/tests/ -q → 11 passed",
+      "note": null
+    },
+    {
+      "id": "T-01-08",
+      "status": "DONE",
+      "evidence": "python -m pytest core/evidence/tests/ -q → 6 passed",
+      "note": null
+    },
+    {
+      "id": "T-01-09",
+      "status": "DONE",
+      "evidence": "python -m pytest core/reporting/tests/ -q → 8 passed",
+      "note": null
+    },
+    {
+      "id": "T-01-10",
+      "status": "DONE",
+      "evidence": "python -m pytest core/detection/tests/ -q → 11 passed",
+      "note": null
+    },
+    {
+      "id": "T-01-11",
+      "status": "DONE",
+      "evidence": "python -m pytest apps/launcher/tests/ -q → 5 passed",
+      "note": null
+    },
+    {
+      "id": "T-01-12",
+      "status": "DONE",
+      "evidence": "python -m pytest core/execution/tests/test_subprocess_runner.py -q → 11 passed",
+      "note": null
+    },
+    {
+      "id": "T-01-13",
+      "status": "DONE",
+      "evidence": "python -m pytest apps/launcher/tests/ -q → 5 passed",
+      "note": null
+    },
+    {
+      "id": "T-01-14",
+      "status": "DONE",
+      "evidence": "python -m pytest core/event_bus/tests -q → 22 passed (11 pre-existing bus tests + 11 new T-01-14 tests: bounded burst is bounded; dropped events reported via on_backpressure callback; replay/recovery; end-to-end integration with agent-09's EventConsumer over a real Unix socket using length-prefixed JSON framing). Implemented core/event_bus/native_ingestor.py.",
+      "note": null
+    }
+  ],
+  "tests": {
+    "commands": [
+      "python -m pytest core/module_manager/tests core/execution/tests core/storage/tests core/findings/tests core/evidence/tests -q",
+      "python -m pytest core/detection/tests core/normalization/tests core/event_bus/tests core/permissions/tests core/reporting/tests -q",
+      "python -m pytest apps/launcher/tests -q"
+    ],
+    "last_run": "2026-11-28T12:30:00Z",
+    "result": "core/event_bus/tests -q → 22 passed (11 pre-existing + 11 new T-01-14 tests).",
+    "scope_rule": "Only run the test paths owned by this agent. Never run bare pytest."
+  },
+  "blockers": [],
+  "requests": [],
+  "notes": [
+    "T-01-05 and T-01-06 implementations pre-existed with passing tests; verified and marked DONE."
+  ]
+}

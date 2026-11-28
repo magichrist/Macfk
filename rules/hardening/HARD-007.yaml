@@ -1,0 +1,26 @@
+id: HARD-007
+name: Automatic security updates are disabled
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: hardening_audit
+conditions:
+  all:
+    - field: check
+      operator: equals
+      value: automatic_updates
+    - field: enabled
+      operator: equals
+      value: false
+explanation: >
+  Automatic security updates are disabled, so security patches may be applied
+  late or not at all.
+false_positive_notes:
+  - Updates are managed by MDM instead
+recommended_actions:
+  - Enable automatic security updates or confirm MDM-managed patching
+references:
+  - https://support.apple.com/guide/mac-help/update-macos-mh12426/mac
+tests:
+  - modules/hardening_audit/tests/fixtures/defaults_off.txt

@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://macsoc.dev/schemas/module_manifest.schema.json",
+  "title": "MacSOC Module Manifest",
+  "description": "Descriptive metadata for a MacSOC investigation module. Permission fields describe runtime requirements; they are enforced by the execution layer, not merely recorded.",
+  "type": "object",
+  "required": ["id", "name", "version", "description", "platform", "execution", "permissions", "dependencies", "outputs"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Stable module identifier, e.g. persistence_hunter"
+    },
+    "name": {
+      "type": "string",
+      "description": "Human-readable module name, e.g. PersistenceHunter"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$",
+      "description": "Semantic version"
+    },
+    "description": {
+      "type": "string"
+    },
+    "platform": {
+      "type": "object",
+      "required": ["os", "architectures"],
+      "properties": {
+        "os": {
+          "type": "string",
+          "enum": ["macos"]
+        },
+        "architectures": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["arm64", "x86_64"]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "minimum_macos": {
+          "type": "string",
+          "description": "Minimum macOS release, e.g. 14.0"
+        }
+      },
+      "additionalProperties": false
+    },
+    "execution": {
+      "type": "object",
+      "required": ["mode", "read_only", "timeout"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["snapshot", "continuous"]
+        },
+        "read_only": {
+          "type": "boolean",
+          "description": "True when the module performs no system modifications"
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Maximum execution seconds"
+        }
+      },
+      "additionalProperties": false
+    },
+    "permissions": {
+      "type": "object",
+      "required": ["root", "full_disk_access"],
+      "properties": {
+        "root": {
+          "type": "string",
+          "enum": ["required", "optional", "unavailable"],
+          "description": "Runtime root requirement level"
+        },
+        "full_disk_access": {
+          "type": "string",
+          "enum": ["required", "optional", "unavailable"],
+          "description": "Runtime Full Disk Access requirement level"
+        },
+        "tcc": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "TCC purposes the module may request, e.g. ScreenRecording"
+        },
+        "entitlements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Required com.apple.security entitlements"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Human-readable explanation of why each permission is needed"
+        }
+      },
+      "additionalProperties": false
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "External tools required at runtime (e.g. yara, clamscan)"
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["observation", "event", "finding", "evidence_reference"]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": false
+}

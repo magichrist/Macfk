@@ -1,0 +1,27 @@
+id: MAC-RANSOM-005
+name: Backup configuration change
+version: 1
+severity: MEDIUM
+confidence: MEDIUM
+scope:
+  module: data_guard
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: backup_config_change
+explanation: >
+  A backup configuration changed (for example Time Machine settings or a
+  backup schedule). Backup interference is a ransomware indicator, so this is
+  suspicious behavior worth reviewing; it is not confirmed ransomware.
+false_positive_notes:
+  - Users and administrators legitimately change backup configuration
+  - MDM-managed backup policies may change as part of normal operations
+recommended_actions:
+  - Confirm the change was intentional and authorized
+  - Check whether backups are still completing successfully
+  - Correlate with file modification and deletion activity
+references:
+  - https://developer.apple.com/documentation/coreservices/file_system_events
+tests:
+  - modules/data_guard/tests/fixtures/rules/ransom_rate_events.json

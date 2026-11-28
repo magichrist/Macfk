@@ -1,0 +1,56 @@
+id: MAC-CORR-004
+name: Suspicious remote access chain
+version: 1
+severity: high
+confidence: medium
+scope:
+  module: correlation
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: system_setting
+    - field: attributes.setting
+      operator: equals
+      value: remote_login
+    - field: attributes.enabled
+      operator: equals
+      value: true
+    - field: object_type
+      operator: equals
+      value: ssh_key
+    - field: attributes.unexpected
+      operator: equals
+      value: true
+    - field: object_type
+      operator: equals
+      value: account
+    - field: attributes.administrator
+      operator: equals
+      value: true
+    - field: attributes.new
+      operator: equals
+      value: true
+    - field: object_type
+      operator: equals
+      value: login_event
+    - field: attributes.successful
+      operator: equals
+      value: true
+    - field: attributes.unusual
+      operator: equals
+      value: true
+explanation: >
+  Remote Login enabled, an unexpected SSH key, a new administrator account, and
+  an unusual successful login. Per First.md §7.4 this is an account compromise
+  investigation — an investigation pattern, not automatic proof of compromise.
+false_positive_notes:
+  - Legitimate administrator-initiated Remote Login and known SSH keys
+  - Approved onboarding of new admin accounts
+recommended_actions:
+  - Verify the new administrator account and SSH key with the account owner
+  - Review authentication logs for the unusual successful login
+  - Check for lateral movement and related persistence
+references:
+  - "First.md §7.4 Cross-module correlation examples — Suspicious remote access"
+tests: []

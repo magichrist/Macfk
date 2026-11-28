@@ -1,0 +1,16 @@
+id: MAC-BAD-001
+name: bad severity
+version: 1
+severity: not_a_level
+confidence: medium
+scope:
+  module: proc_hunter
+conditions:
+  all:
+    - field: object_identifier
+      operator: equals
+      value: /tmp/x
+explanation: x
+false_positive_notes: []
+recommended_actions: []
+references: []

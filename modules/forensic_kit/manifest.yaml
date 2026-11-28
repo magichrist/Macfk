@@ -1,0 +1,28 @@
+id: forensic_kit
+name: ForensicKit
+version: 1.0.0
+description: Live-response triage and forensic evidence collection for macOS incident investigation
+platform:
+  os: macos
+  architectures: [arm64, x86_64]
+  minimum_macos: 13.0
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 600
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: |
+    ForensicKit is read-only: it copies artifacts into an evidence store and
+    never modifies originals. Root and Full Disk Access are optional; without
+    them protected paths are reported as collection gaps and the module reports
+    PARTIAL rather than pretending full coverage. Browser artifacts and TCC
+    data are collected only when explicitly authorized via scope selection.
+dependencies: []
+outputs:
+  - observation
+  - evidence
+  - evidence_reference

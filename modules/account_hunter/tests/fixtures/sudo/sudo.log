@@ -1,0 +1,1 @@
+alice : TTY=ttys000 ; PWD=/Users/alice ; USER=root ; COMMAND=/usr/bin/rsync -av /Users/alice/ /Volumes/Backup/

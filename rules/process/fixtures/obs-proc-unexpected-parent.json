@@ -1,0 +1,46 @@
+{
+  "observation_id": "obs-proc-unexpected-parent-1",
+  "module_id": "proc_hunter",
+  "source": "ps",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "process",
+  "object_identifier": "3344",
+  "evidence_reference": null,
+  "attributes": {
+    "process": {
+      "pid": 3344,
+      "ppid": 510,
+      "uid": 501,
+      "gid": 20,
+      "user": "alice",
+      "group": "staff",
+      "name": "python3",
+      "path": "/usr/bin/python3",
+      "args": ["/Users/alice/script.py"],
+      "start_time": "2026-01-01T00:25:00+00:00",
+      "cpu_percent": 0.5,
+      "mem_bytes": 8192000
+    },
+    "parent": {
+      "pid": 510,
+      "name": "ExampleAgent",
+      "path": "/Library/LaunchAgents/com.example.agent/Contents/MacOS/ExampleAgent"
+    },
+    "executable": {
+      "path": "/usr/bin/python3",
+      "args": ["/Users/alice/script.py"],
+      "exists": true,
+      "sha256": "ppp55555"
+    },
+    "code_signing": {
+      "signed": true,
+      "status": "signed",
+      "signer": "apple",
+      "team_id": null,
+      "signing_identifier": "com.apple.python3",
+      "notarized": false,
+      "authorities": ["Apple Mac OS Application Signing"],
+      "error": null
+    }
+  }
+}

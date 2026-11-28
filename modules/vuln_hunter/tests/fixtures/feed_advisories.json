@@ -1,0 +1,32 @@
+{
+  "description": "Synthetic threat-intel advisories for offline testing (T-07-03 / T-07-08). Not from any live feed.",
+  "advisories": [
+    {
+      "advisory_id": "CVE-2024-SYNTH-001",
+      "vendor": "ExampleVendor",
+      "product": "ExampleApp",
+      "affected_ranges": [">=1.0,<2.0"],
+      "fixed_versions": ["2.0"],
+      "severity": "HIGH",
+      "references": ["https://example.test/advisory/CVE-2024-SYNTH-001"]
+    },
+    {
+      "advisory_id": "OSV-2024-SYNTH-002",
+      "vendor": "HomebrewVendor",
+      "product": "wget",
+      "affected_ranges": ["<1.21.3"],
+      "fixed_versions": ["1.21.3"],
+      "severity": "MEDIUM",
+      "references": ["https://osv.test/v1/OSV-2024-SYNTH-002"]
+    },
+    {
+      "advisory_id": "CVE-2024-SYNTH-003",
+      "vendor": "Apple",
+      "product": "Safari",
+      "affected_ranges": ["<18.1"],
+      "fixed_versions": ["18.1"],
+      "severity": "CRITICAL",
+      "references": ["https://support.test/HT2024-SYNTH-003"]
+    }
+  ]
+}

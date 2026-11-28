@@ -1,0 +1,57 @@
+{
+  "module_id": "proc_hunter",
+  "module_version": "1.0.0",
+  "status": "SUCCESS",
+  "observations": [
+    {
+      "observation_id": "obs-0001",
+      "source": "ps",
+      "object_type": "process",
+      "object_identifier": "4321",
+      "attributes": {
+        "process": {
+          "pid": 4321,
+          "ppid": 310,
+          "uid": 501,
+          "user": "alice",
+          "name": "osascript",
+          "path": "/usr/bin/osascript",
+          "start_time": "2026-01-01T00:05:00+00:00"
+        },
+        "parent": {
+          "pid": 310,
+          "name": "Microsoft Word",
+          "path": "/Applications/Microsoft Word.app/Contents/MacOS/Microsoft Word"
+        },
+        "executable": {
+          "path": "/usr/bin/osascript",
+          "exists": true,
+          "sha256": "aaa11111..."
+        },
+        "code_signing": {
+          "signed": true,
+          "status": "signed",
+          "signer": "apple"
+        }
+      },
+      "evidence_reference": "proc_hunter:process:4321"
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "finding-0001",
+      "rule_id": "MAC-PROC-001",
+      "severity": "HIGH",
+      "confidence": "HIGH",
+      "title": "Shell or script interpreter launched by a Microsoft Office application",
+      "related_observations": ["obs-0001"]
+    }
+  ],
+  "statistics": {
+    "processes": 6,
+    "executables": 5,
+    "observations": 6,
+    "findings": 1,
+    "collection_gaps": 0
+  }
+}

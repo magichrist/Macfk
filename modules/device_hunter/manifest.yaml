@@ -1,0 +1,31 @@
+id: device_hunter
+name: DeviceHunter
+version: 1.0.0
+description: >
+  Peripheral and hardware security inspection: USB inventory with vendor and
+  product IDs, storage and external disk inventory, Bluetooth and paired
+  device inventory, iPhone/iPad pairing where accessible, and new-device
+  alerts. Read-only; never blocks or ejects peripherals.
+platform:
+  os: macos
+  architectures: [arm64, x86_64]
+  minimum_macos: 13.0
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 300
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: |
+    DeviceHunter is read-only and performs no automatic blocking or ejection of
+    peripherals. Root or Full Disk Access may be needed for some device
+    inventory and pairing records; when unavailable the module reports a
+    collection gap instead of pretending the system is fully audited.
+dependencies: []
+outputs:
+  - observation
+  - finding
+  - evidence_reference

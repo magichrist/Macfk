@@ -1,0 +1,38 @@
+# PersistenceHunter configuration (editable by the analyst).
+# These are defaults; the workbench may override them per run.
+
+collection:
+  # Persistence sources to snapshot. All are read-only.
+  sources:
+    - launchd_plists
+    - launchctl_list
+    - cron
+    - at
+    - login_items
+    - shell_startup
+    - system_extensions
+    - configuration_profiles
+    - running_process_match
+  timeout_seconds: 60
+  launchd_domains:
+    system:
+      - /Library/LaunchDaemons
+      - /System/Library/LaunchDaemons
+      - /System/Library/LaunchAgents
+    gui:
+      - /Library/LaunchAgents
+    user:
+      - ~/Library/LaunchAgents
+  cron_paths:
+    - /etc/crontab
+    - /usr/lib/cron/tabs
+  shell_startup_files:
+    - /etc/profile
+    - /etc/bashrc
+    - /etc/zshrc
+    - ~/.zshrc
+    - ~/.bash_profile
+    - ~/.profile
+
+detection:
+  enabled: true

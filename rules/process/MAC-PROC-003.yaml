@@ -1,0 +1,32 @@
+id: MAC-PROC-003
+name: Process impersonating an Apple component
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: proc_hunter
+conditions:
+  all:
+    - field: process.name
+      operator: matches
+      value: "^com\\.apple\\.|^Apple"
+    - field: code_signing.signer
+      operator: not_equals
+      value: apple
+explanation: >
+  A process carries an Apple-like name (``com.apple.*`` or ``Apple*``) but is
+  not signed by Apple. Malware sometimes impersonates Apple components by
+  borrowing their names; the signing identity is what distinguishes the real
+  component from a lookalike.
+false_positive_notes:
+  - Developer builds that intentionally use Apple-like bundle names
+  - "Name-based suppression never happens: the rule always requires the signing check, so Apple-signed Apple-named processes do not fire"
+recommended_actions:
+  - Compare the process code signature and Team ID against Apple
+  - Inspect the executable path (Apple components live in /System or
+    /usr/libexec)
+  - Correlate with parent process and network evidence
+references:
+  - https://example.com/docs/process-apple-impersonation
+tests:
+  - fixtures/obs-proc-apple-impersonation.json

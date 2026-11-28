@@ -1,0 +1,4 @@
+# MacSOC synthetic crontab fixture
+SHELL=/bin/zsh
+* * * * * root /usr/libexec/periodic
+0 2 * * * /usr/local/bin/backup.sh

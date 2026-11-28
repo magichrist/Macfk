@@ -1,0 +1,58 @@
+{
+  "observation_id": "obs-persist-not-root-1",
+  "module_id": "persistence_hunter",
+  "source": "launchd_plist",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "persistence_item",
+  "object_identifier": "/Library/LaunchDaemons/com.example.user-owned.plist",
+  "attributes": {
+    "label": "com.example.user-owned",
+    "domain": "system",
+    "source": "launchd_plist",
+    "source_path": "/Library/LaunchDaemons/com.example.user-owned.plist",
+    "source_type": "launchd_plist",
+    "persistence": {
+      "configured": true,
+      "loaded": false,
+      "running": false,
+      "enabled": true,
+      "condition": false,
+      "duplicate_label": false
+    },
+    "executable": {
+      "path": "/Library/PrivilegedHelperTools/com.example.helper",
+      "args": [],
+      "exists": true,
+      "sha256": "1234abcd"
+    },
+    "permissions": {
+      "uid": 501,
+      "gid": 20,
+      "owner": "alice",
+      "group": "staff",
+      "mode": "-rw-r--r--",
+      "octal": "0644",
+      "world_writable": false,
+      "owned_by_root": false,
+      "size": 540
+    },
+    "code_signing": {
+      "signed": false,
+      "status": "unsigned",
+      "signer": "none",
+      "team_id": null,
+      "signing_identifier": null,
+      "notarized": false,
+      "authorities": [],
+      "error": null
+    },
+    "launchd": {
+      "run_at_load": true,
+      "keep_alive": false,
+      "on_demand": false,
+      "limit_load_to_session_type": null,
+      "start_interval": null
+    }
+  },
+  "evidence_reference": "persistence_hunter:launchd_plist:/Library/LaunchDaemons/com.example.user-owned.plist"
+}

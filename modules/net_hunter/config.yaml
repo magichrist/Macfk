@@ -1,0 +1,24 @@
+# NetHunter configuration. Values may be overridden at runtime via module options.
+allowlist_ips:
+  - "127.0.0.1"
+  - "::1"
+  - "0.0.0.0"
+  - "::"
+allowlist_ports:
+  - 53
+  - 67
+  - 68
+  - 123
+  - 161
+  - 162
+  - 5353
+  - 631
+allowlist_domains:
+  - "apple.com"
+  - "icloud.com"
+  - "microsoft.com"
+  - "google.com"
+known_good_executables: []
+connection_frequency_threshold: 20
+suspicious_destinations: []
+enable_reputation_lookup: false

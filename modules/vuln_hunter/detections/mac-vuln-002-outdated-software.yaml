@@ -1,0 +1,25 @@
+id: MAC-VULN-002
+name: Outdated software detected
+version: 1
+severity: low
+confidence: medium
+scope:
+  module: vuln_hunter
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: application
+    - field: attributes.outdated
+      operator: equals
+      value: true
+explanation: "An installed application version is below the latest known version for the same product. Being outdated is not, by itself, a vulnerability: match against advisories before prioritizing remediation."
+false_positive_notes:
+  - "Outdated flag is version-comparison output; verify against vendor advisory data."
+  - "Some older versions receive backported patches and remain supported."
+recommended_actions:
+  - "Compare installed version against vendor advisory affected ranges."
+  - "Update to the latest version if an advisory covers the installed build."
+references:
+  - "First.md §3 Module 13 — VulnHunter"
+tests: []

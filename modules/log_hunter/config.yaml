@@ -1,0 +1,32 @@
+# LogHunter configuration. Values may be overridden at runtime via module options.
+detection:
+  enabled: true
+  # Repeated authentication failures: threshold within the time window.
+  auth_failure_threshold: 5
+  auth_failure_window_minutes: 60
+  # Launchd labels considered expected/baseline; activations of other labels
+  # are flagged as "unexpected service activation".
+  known_good_launchd_labels:
+    - "com.apple."
+  # Event types to surface as findings by default.
+  enabled_event_types:
+    - auth_failure
+    - sudo
+    - ssh
+    - launchd_activation
+    - tcc_change
+    - xprotect_event
+    - gatekeeper_event
+    - system_extension_event
+    - crash
+collection:
+  # Maximum number of log records to return per run (0 = no cap).
+  limit: 0
+  # Time range (ISO-8601 UTC). Empty = no bound.
+  start_time: null
+  end_time: null
+  # Process name / subsystem filters (substring match, case-insensitive).
+  process_filter: null
+  subsystem_filter: null
+  # Custom predicate (applied to the normalized message text, regex).
+  custom_predicate: null

@@ -1,0 +1,9 @@
+Executable=/Applications/Safari.app/Contents/MacOS/Safari
+Identifier=com.apple.Safari
+Format=app bundle with Mach-O universal (x86_64 arm64e)
+CodeDirectory v=20200 size=227 flags=0x0(none) hashes=3+3 location=embedded
+TeamIdentifier=TEAMAPPLE
+signed
+Authority=Apple Mac OS Application Signing
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA

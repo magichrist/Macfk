@@ -1,0 +1,35 @@
+id: MAC-PRIV-002
+name: Unsigned application with Full Disk Access
+version: 1
+severity: high
+confidence: high
+scope:
+  module: privacy_hunter
+conditions:
+  all:
+    - field: purpose
+      operator: equals
+      value: Full Disk Access
+    - field: granted
+      operator: equals
+      value: true
+    - field: is_apple
+      operator: equals
+      value: false
+    - field: bundle_signed
+      operator: equals
+      value: false
+explanation: >
+  An application that is not Apple-signed and has no valid code signature has
+  been granted Full Disk Access, which allows it to read virtually all user
+  files including mail, messages, and other applications' data.
+false_positive_notes:
+  - Legitimate backup or security tools signed ad-hoc by trusted developers
+recommended_actions:
+  - Inspect the application signature and origin
+  - Review System Settings > Privacy & Security > Full Disk Access
+  - Revoke access if the application is unrecognized
+references:
+  - https://support.apple.com/guide/mac-help/control-access-to-your-mac-mh10705/mac
+tests:
+  - modules/privacy_hunter/tests/fixtures/codesign_unsigned.txt

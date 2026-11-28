@@ -1,0 +1,59 @@
+{
+  "agent_id": "agent-04",
+  "plan_file": "docs/plans/agents/agent-04-network-log-device.md",
+  "status": "DONE",
+  "updated_at": "2026-11-28T00:00:00+00:00",
+  "tasks": [
+    {
+      "id": "T-04-01",
+      "status": "DONE",
+      "evidence": "pytest modules/net_hunter/tests -q -> 34 passed; fixed SocketRecord.local_address None for wildcard listeners",
+      "note": null
+    },
+    {
+      "id": "T-04-02",
+      "status": "DONE",
+      "evidence": "pytest modules/net_hunter/tests -q -> 34 passed; missing-tool DNS path returns dns_resolvers gap (PARTIAL)",
+      "note": null
+    },
+    {
+      "id": "T-04-03",
+      "status": "DONE",
+      "evidence": "pytest modules/net_hunter/tests -q -> 34 passed; MAC-NET-001 fires on suspicious fixture, allowlist suppresses benign destinations",
+      "note": null
+    },
+    {
+      "id": "T-04-04",
+      "status": "DONE",
+      "evidence": "pytest modules/log_hunter/tests -q -> 30 passed; log show collection with predicates/time-range/process/subsystem filters; missing-fixture returns PARTIAL gap",
+      "note": null
+    },
+    {
+      "id": "T-04-05",
+      "status": "DONE",
+      "evidence": "pytest modules/log_hunter/tests -q -> 30 passed; Event-schema observations with PID+start-time; repeated auth failure + unexpected service activation detections verified",
+      "note": null
+    },
+    {
+      "id": "T-04-06",
+      "status": "DONE",
+      "evidence": "pytest modules/device_hunter/tests -q -> 21 passed; unknown USB storage detection fires on fixture, known-good suppressed, read-only (no auto-block/eject)",
+      "note": null
+    },
+    {
+      "id": "T-04-07",
+      "status": "DONE",
+      "evidence": "README.md + synthetic sample_output/ for net_hunter, log_hunter, device_hunter; event adapter record_to_event validates against event.schema.json; all fixtures synthetic",
+      "note": null
+    }
+  ],
+  "tests": {
+    "commands": ["python -m pytest modules/net_hunter/tests -q", "python -m pytest modules/log_hunter/tests -q", "python -m pytest modules/device_hunter/tests -q"],
+    "last_run": "2026-11-28T00:00:00+00:00",
+    "result": "net_hunter 34 passed; log_hunter 30 passed; device_hunter 21 passed",
+    "scope_rule": "Only run the test paths owned by this agent. Never run bare pytest."
+  },
+  "blockers": [],
+  "requests": [],
+  "notes": []
+}

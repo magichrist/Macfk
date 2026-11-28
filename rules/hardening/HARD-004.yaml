@@ -1,0 +1,26 @@
+id: HARD-004
+name: Application firewall is disabled
+version: 1
+severity: medium
+confidence: high
+scope:
+  module: hardening_audit
+conditions:
+  all:
+    - field: check
+      operator: equals
+      value: firewall
+    - field: enabled
+      operator: equals
+      value: false
+explanation: >
+  The macOS application firewall is disabled; incoming connections are not
+  filtered.
+false_positive_notes:
+  - Third-party firewall in use instead
+recommended_actions:
+  - Enable the firewall in System Settings > Network > Firewall
+references:
+  - https://support.apple.com/guide/mac-help/protect-your-mac-from-malware-mh29554/mac
+tests:
+  - modules/hardening_audit/tests/fixtures/firewall_disabled.txt

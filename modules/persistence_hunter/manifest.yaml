@@ -1,0 +1,34 @@
+id: persistence_hunter
+name: PersistenceHunter
+version: 1.0.0
+description: Investigate macOS persistence mechanisms (LaunchAgents, LaunchDaemons, cron, at, login items, shell startup files, system extensions, configuration profiles)
+
+platform:
+  os: macos
+  architectures:
+    - arm64
+    - x86_64
+  minimum_macos: "14.0"
+
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 180
+
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: >
+    Root and Full Disk Access are optional. System LaunchDaemons and some
+    protected plists require elevated access; missing access is reported as
+    PARTIAL with collection gaps. The module is read-only: it never unloads,
+    modifies, or deletes any persistence item.
+
+dependencies: []
+
+outputs:
+  - observation
+  - finding
+  - evidence_reference

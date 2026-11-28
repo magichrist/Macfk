@@ -1,0 +1,14 @@
+{
+  "id": "MAC-PERSIST-001",
+  "name": "LaunchAgent references temporary executable",
+  "version": 1,
+  "severity": "HIGH",
+  "confidence": 0.75,
+  "scope": {
+    "module": "persistence_hunter"
+  },
+  "conditions": {},
+  "explanation": "An enabled persistence item references an executable inside a temporary directory.",
+  "false_positive_notes": [],
+  "recommended_actions": []
+}

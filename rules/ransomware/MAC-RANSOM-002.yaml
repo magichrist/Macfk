@@ -1,0 +1,34 @@
+id: MAC-RANSOM-002
+name: Suspicious mass file renaming
+version: 1
+severity: HIGH
+confidence: MEDIUM
+scope:
+  module: data_guard
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: process_file_activity_summary
+    - field: attributes.renames_per_minute
+      operator: is_over
+      value: 30
+    - not:
+        field: attributes.process.authorized
+        operator: equals
+        value: true
+explanation: >
+  A process is renaming files at a rate consistent with ransomware-style
+  extension rotation. This is suspicious behavior, not confirmed ransomware;
+  legitimate tools such as backup utilities also rename files in bulk.
+false_positive_notes:
+  - Time Machine, backup, and sync tools rename files during normal operation
+  - User-initiated bulk renames (for example in the Finder) are expected
+recommended_actions:
+  - Inspect renamed file extensions for ransomware-known suffixes
+  - Verify the process identity and authorization before any response
+  - Correlate with modification rate and network activity
+references:
+  - https://developer.apple.com/documentation/coreservices/file_system_events
+tests:
+  - modules/data_guard/tests/fixtures/rules/ransom_rate_events.json

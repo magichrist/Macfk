@@ -1,0 +1,70 @@
+{
+  "module_id": "device_hunter",
+  "module_version": "1.0.0",
+  "started_at": "2026-01-01T10:00:00+00:00",
+  "completed_at": "2026-01-01T10:00:02+00:00",
+  "status": "SUCCESS",
+  "observations": [
+    {
+      "observation_id": "obs-usb-1",
+      "module_id": "device_hunter",
+      "source": "usb_inventory",
+      "timestamp": "2026-01-01T10:00:01+00:00",
+      "object_type": "usb_device",
+      "object_identifier": "0x1234:0x5678:SuperFast USB Drive",
+      "attributes": {
+        "name": "SuperFast USB Drive",
+        "vendor_id": "0x1234",
+        "product_id": "0x5678",
+        "vendor_name": "Generic Vendor",
+        "product_name": "USB Mass Storage",
+        "serial_number": "SN123456",
+        "speed": "480 Mb/s",
+        "connected": true,
+        "address": null,
+        "is_storage": true,
+        "device_class": "0x08"
+      },
+      "evidence_reference": "device_hunter:usb:0x1234:0x5678"
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "finding-1",
+      "rule_id": "MAC-DEV-UNKNOWN_USB_STORAGE",
+      "module_id": "device_hunter",
+      "title": "Unknown USB storage device",
+      "description": "USB storage device 'SuperFast USB Drive' (vendor 0x1234, product 0x5678, serial SN123456) is not in the configured known-good device baseline. Investigate whether this is authorized.",
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "status": "new",
+      "first_seen": "2026-01-01T10:00:03+00:00",
+      "last_seen": "2026-01-01T10:00:03+00:00",
+      "related_observations": ["obs-usb-1"],
+      "evidence_references": ["device_hunter:usb:0x1234:0x5678"],
+      "explanation": "USB storage device 'SuperFast USB Drive' (vendor 0x1234, product 0x5678, serial SN123456) is not in the configured known-good baseline.",
+      "recommended_actions": [
+        "Verify the device is authorized and belongs to a known user",
+        "Correlate with the event timeline for connection time",
+        "Inspect any removable storage for sensitive data"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/iokit"
+      ]
+    }
+  ],
+  "evidence": [],
+  "warnings": [],
+  "errors": [],
+  "collection_gaps": [],
+  "statistics": {
+    "usb_devices": 4,
+    "storage_devices": 2,
+    "bluetooth_devices": 2,
+    "paired_devices": 1,
+    "observations": 9,
+    "findings": 1,
+    "collection_gaps": 0,
+    "tools_used": ["fixture:usb.json", "fixture:storage.json", "fixture:bluetooth.json", "fixture:pairing.json"]
+  }
+}

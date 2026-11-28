@@ -1,0 +1,33 @@
+id: MAC-RANSOM-004
+name: Possible data-exfiltration investigation
+version: 1
+severity: HIGH
+confidence: MEDIUM
+scope:
+  module: data_guard
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: file_network_correlation
+    - field: attributes.archive_created
+      operator: equals
+      value: true
+    - field: attributes.bytes_transferred
+      operator: is_over
+      value: 1048576
+explanation: >
+  Archive creation coincided with outbound network transfer activity in the
+  same analysis window. This is suspicious behavior warranting a
+  data-exfiltration investigation; it is not confirmed exfiltration.
+false_positive_notes:
+  - Legitimate backup tools create archives and send them over the network
+  - User-initiated file sharing or sync can produce the same pattern
+recommended_actions:
+  - Identify the archive contents and the transfer destination
+  - Correlate with the process that created the archive
+  - Treat the finding as an investigation lead, not proof of exfiltration
+references:
+  - https://developer.apple.com/documentation/coreservices/file_system_events
+tests:
+  - modules/data_guard/tests/fixtures/rules/exfiltration_events.json

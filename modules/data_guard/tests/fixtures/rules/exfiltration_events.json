@@ -1,0 +1,22 @@
+[
+  {
+    "comment": "Regression fixture for MAC-RANSOM-004: archive creation coincides with large outbound transfer",
+    "events": [
+      {
+        "event_id": "fix-exfil-001",
+        "timestamp": "2026-01-01T00:00:00+00:00",
+        "event_type": "archive_created",
+        "process": {"pid": 4321, "name": "EvilApp", "path": "/private/tmp/EvilApp", "start_time": "2026-01-01T00:00:00+00:00", "user": "alice"},
+        "file": {"path": "/Users/alice/Archive.zip", "size": 10240, "extension": ".zip"}
+      },
+      {
+        "event_id": "fix-exfil-002",
+        "timestamp": "2026-01-01T00:00:01+00:00",
+        "event_type": "network_transfer",
+        "process": {"pid": 4321, "name": "EvilApp", "path": "/private/tmp/EvilApp", "start_time": "2026-01-01T00:00:00+00:00", "user": "alice"},
+        "file": {"path": "https://example.bad/stream", "size": 0, "extension": ""},
+        "bytes_transferred": 2000000000
+      }
+    ]
+  }
+]

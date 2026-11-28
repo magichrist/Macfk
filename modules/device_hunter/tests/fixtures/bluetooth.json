@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Magic Trackpad",
+    "address": "00-11-22-33-44-55",
+    "connected": true,
+    "paired": true
+  },
+  {
+    "name": "Unknown Headset",
+    "address": "AA-BB-CC-DD-EE-FF",
+    "connected": false,
+    "paired": true
+  }
+]

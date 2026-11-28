@@ -1,0 +1,37 @@
+id: MAC-PRIV-003
+name: Sensitive permission granted to non-Apple application
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: privacy_hunter
+conditions:
+  all:
+    - field: granted
+      operator: equals
+      value: true
+    - field: is_apple
+      operator: equals
+      value: false
+    - field: purpose
+      operator: in
+      value:
+        - Screen Recording
+        - Microphone
+        - Camera
+        - Location
+        - Contacts
+        - Calendars
+        - Input Monitoring
+explanation: >
+  A non-Apple application holds a sensitive privacy permission. This is not a
+  finding by itself, but it surfaces applications worth reviewing.
+false_positive_notes:
+  - Legitimate conferencing, recording, and productivity tools
+recommended_actions:
+  - Verify the application is intentionally installed
+  - Review System Settings > Privacy & Security for this application
+references:
+  - https://support.apple.com/guide/mac-help/control-access-to-your-mac-mh10705/mac
+tests:
+  - modules/privacy_hunter/tests/fixtures/codesign_unsigned.txt

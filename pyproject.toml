@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "macsoc"
+version = "0.1.0"
+description = "MacSOC — Modular macOS Blue Team & Digital Forensics Workbench"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "MacSOC project" }]
+keywords = ["macos", "security", "dfir", "soc", "blue-team"]
+dependencies = [
+    "pydantic>=2.10,<3",
+    "PyYAML>=6.0.1",
+    "typer>=0.12.3",
+    "textual>=0.86.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "jsonschema>=4.20.0",
+]
+
+[tool.pytest.ini_options]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+addopts = ["-p", "no:cacheprovider"]
+
+[tool.ruff]
+# Target the minimum supported interpreter declared in [project] above.
+target-version = "py312"
+
+[tool.ruff.lint]
+# The following rules are intentionally waived because they conflict with
+# MacSOC's documented design contract (docs/First.md and
+# docs/plans/00-subagent-contract.md). All other ruff rules remain active.
+ignore = [
+    # RUF012: Pydantic model fields, Textual widget class attributes (CSS,
+    # BINDINGS) and pytest synthetic fixtures intentionally use mutable
+    # class-level containers. Adding ClassVar to Pydantic fields would break
+    # them (they would no longer be fields); these are not shared mutable
+    # state hazards because Pydantic/Textual copy them per instance.
+    "RUF012",
+    # BLE001 / S110 / S112: failure isolation is a hard requirement — a
+    # failing module must not crash the workbench, and a protected resource
+    # that cannot be inspected must yield PARTIAL + an explicit collection_gap
+    # rather than propagate an exception. Broad except + pass/continue is the
+    # deliberate implementation of that contract. Sites that swallow an
+    # exception carry an inline `# noqa: BLE001` with a scope-specific reason.
+    "BLE001",
+    "S110",
+    "S112",
+    # TRY004: manifest/rule documents are untrusted data, not typed arguments.
+    # A non-mapping document is invalid *content*, so ValueError is the
+    # correct public exception for callers; TypeError would misrepresent it.
+    "TRY004",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# B017: security/rejection tests assert only that untrusted input is refused.
+# The validators raise several concrete types (ValueError,
+# jsonschema.ValidationError, pydantic.ValidationError), so asserting the
+# broad Exception is intentional at the test boundary.
+"**/tests/**/*.py" = ["B017"]
+"tests/**/*.py" = ["B017"]

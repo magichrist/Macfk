@@ -1,0 +1,47 @@
+id: MAC-PROC-005
+name: Script interpreter launched by an unexpected parent process
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: proc_hunter
+conditions:
+  all:
+    - field: process.name
+      operator: in
+      value:
+        - bash
+        - zsh
+        - sh
+        - python
+        - python3
+        - perl
+        - ruby
+        - osascript
+    - field: parent.name
+      operator: exists
+      value: true
+    - not:
+        - field: parent.name
+          operator: in
+          value:
+            - launchd
+            - Terminal
+            - iTerm2
+            - code
+            - Xcode
+explanation: >
+  A script interpreter was launched by a parent that is not a typical
+  interpreter host (launchd, a terminal, or an editor). Interpreters launched
+  by unexpected parents are a common execution vector for malicious scripts.
+false_positive_notes:
+  - Custom developer tooling and CI agents that spawn interpreters
+  - Legitimate launch agents that run interpreter-based helper scripts
+recommended_actions:
+  - Inspect the interpreter command line and its parent process
+  - Identify the script being executed and its origin
+  - Correlate with file and network evidence
+references:
+  - https://example.com/docs/process-unexpected-interpreter-parent
+tests:
+  - fixtures/obs-proc-unexpected-parent.json

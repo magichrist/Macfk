@@ -1,0 +1,34 @@
+id: MAC-FILE-EXECUTABLE-IN-TEMP-001
+name: Executable file in a temporary directory
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: file_hunter
+conditions:
+  all:
+    - field: attributes.file_type
+      operator: in
+      value:
+        - macho_32
+        - macho_64
+        - universal
+        - script
+    - field: object_identifier
+      operator: is_under
+      value: /tmp
+explanation: >
+  An executable file was collected under /tmp. Temporary directories are common
+  drop locations for adware and droppers, but an unsigned or temporary file is
+  not malware by itself; correlate with provenance, quarantine origin, and
+  execution evidence.
+false_positive_notes:
+  - Legitimate developer build artifacts and installers unpacked into /tmp
+  - Self-extracting archives and temporary migration tools
+recommended_actions:
+  - Inspect the file's provenance and quarantine origin (xattr / mdls)
+  - Hash the file and check reputation (opt-in, agent-07)
+  - Correlate with process execution and network evidence
+references: []
+tests:
+  - modules/file_hunter/tests/fixtures/executable_in_temp_observation.json

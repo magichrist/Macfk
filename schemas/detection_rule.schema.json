@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://macsoc.dev/schemas/detection_rule.schema.json",
+  "title": "MacSOC Detection Rule",
+  "description": "A versioned declarative YAML detection rule. Rules must never contain executable code.",
+  "type": "object",
+  "required": ["id", "name", "version", "severity", "confidence", "scope", "conditions", "explanation", "false_positive_notes", "recommended_actions"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9_-]*$",
+      "description": "Unique rule identifier, e.g. MAC-PERSIST-001"
+    },
+    "name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"]
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["LOW", "MEDIUM", "HIGH"]
+    },
+    "scope": {
+      "type": "object",
+      "required": ["module"],
+      "properties": {
+        "module": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "conditions": {
+      "type": "object",
+      "description": "Declarative conditions, e.g. { all: [ { field, operator, value } ... ] }",
+      "additionalProperties": true
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "false_positive_notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "recommended_actions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "expires": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Regression fixture paths for this rule"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,15 @@
+name: no identifier
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: proc_hunter
+conditions:
+  all:
+    - field: object_identifier
+      operator: equals
+      value: /tmp/x
+explanation: x
+false_positive_notes: []
+recommended_actions: []
+references: []

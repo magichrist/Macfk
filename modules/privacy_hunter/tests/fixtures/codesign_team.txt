@@ -1,0 +1,8 @@
+Executable=/Applications/ThirdParty.app/Contents/MacOS/ThirdParty
+Identifier=com.example.thirdparty
+CodeDirectory v=20200 size=227 flags=0x0(none) hashes=3+3 location=embedded
+TeamIdentifier=ABCD12345
+signed
+Authority=Developer ID Application: Example (ABCD12345)
+Authority=Developer ID Certification Authority
+Authority=Apple Root CA

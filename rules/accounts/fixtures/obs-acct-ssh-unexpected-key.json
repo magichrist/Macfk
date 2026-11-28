@@ -1,0 +1,18 @@
+{
+  "observation_id": "obs-acct-ssh-1",
+  "module_id": "account_hunter",
+  "source": "ssh_authorized_keys",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "ssh_authorized_key",
+  "object_identifier": "alice:deadbeefcafe",
+  "attributes": {
+    "ssh": {
+      "username": "alice",
+      "fingerprint": "deadbeefcafe",
+      "key_type": "ssh-rsa",
+      "comment": "alice@example",
+      "expected": false
+    }
+  },
+  "evidence_reference": null
+}

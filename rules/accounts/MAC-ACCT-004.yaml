@@ -1,0 +1,30 @@
+id: MAC-ACCT-004
+name: New non-service account
+version: 1
+severity: low
+confidence: medium
+scope:
+  module: account_hunter
+conditions:
+  all:
+    - field: account.created_recently
+      operator: equals
+      value: true
+    - field: account.account_type
+      operator: not_equals
+      value: service
+explanation: >
+  A non-service account was created recently. New accounts are normal during
+  onboarding but are also a common attacker first step; each should be
+  verified as legitimate.
+false_positive_notes:
+  - New employee onboarding
+  - Newly imaged or provisioned Macs
+recommended_actions:
+  - Verify the account with the account owner or HR
+  - Inspect the account creation source and login history
+  - Confirm the account has no unintended administrator privileges
+references:
+  - https://example.com/docs/account-new-account
+tests:
+  - fixtures/obs-acct-new-account.json

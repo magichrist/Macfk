@@ -1,0 +1,4 @@
+Executable=/Users/alice/bin/adhoc-tool
+Identifier=adhoc-tool
+Format=Mach-O executable (x86_64)
+signed ad-hoc code

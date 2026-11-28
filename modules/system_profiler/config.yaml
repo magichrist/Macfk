@@ -1,0 +1,13 @@
+sections:
+  hardware: true
+  os: true
+  architecture: true
+  storage: true
+  displays: true
+  applications: true
+  packages: true
+  users_groups: true
+  services: true
+  extensions: true
+  profiles_mdm: true
+posture_checks: [sip, filevault, gatekeeper, firewall, secure_boot, automatic_updates, remote_login]

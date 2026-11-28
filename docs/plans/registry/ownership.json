@@ -1,0 +1,191 @@
+{
+  "version": "1.0.0",
+  "description": "Exclusive path ownership map for concurrent MacSOC builder agents. A path MUST NOT appear in more than one 'owns' array. Paths not listed are read-only for all agents.",
+  "convention": "Paths are relative to repository root. '**' means the whole subtree.",
+  "frozen_files": [
+    "schemas/**",
+    "core/contracts/**",
+    "core/__init__.py",
+    "pyproject.toml",
+    "ARCHITECTURE.md",
+    "CONTRIBUTING.md"
+  ],
+  "agents": {
+    "agent-00": {
+      "role": "Technical Architect / Integration Lead",
+      "owns": [
+        "pyproject.toml",
+        "README.md",
+        "LICENSE",
+        "CONTRIBUTING.md",
+        "ARCHITECTURE.md",
+        "schemas/**",
+        "core/contracts/**",
+        "core/__init__.py",
+        "docs/adr/**",
+        "docs/architecture/**",
+        "scripts/**",
+        "docs/plans/README.md",
+        "docs/plans/00-subagent-contract.md",
+        "docs/plans/registry/**",
+        "docs/plans/phases/**",
+        "docs/plans/agents/agent-00-architecture.md",
+        "docs/plans/progress/agent-00.json"
+      ],
+      "read_only": ["docs/First.md", "docs/plans/agents/agent-01-*.md"],
+      "test_scope": ["core/contracts/ self-validation via scripts/ owned by agent-00; request any slot in tests/** from agent-10"]
+    },
+    "agent-01": {
+      "role": "Core Platform",
+      "owns": [
+        "core/module_manager/**",
+        "core/execution/**",
+        "core/permissions/**",
+        "core/event_bus/**",
+        "core/normalization/**",
+        "core/storage/**",
+        "core/findings/**",
+        "core/evidence/**",
+        "core/reporting/**",
+        "core/logging/**",
+        "core/detection/**",
+        "core/correlation/**",
+        "integrations/base/**",
+        "apps/launcher/**",
+        "docs/plans/agents/agent-01-core-platform.md",
+        "docs/plans/progress/agent-01.json"
+      ],
+      "read_only": ["core/contracts/**", "schemas/**", "pyproject.toml"],
+      "test_scope": ["core/*/tests/", "apps/launcher/tests/"]
+    },
+    "agent-02": {
+      "role": "Workbench UI",
+      "owns": [
+        "apps/workbench/**",
+        "docs/plans/agents/agent-02-workbench-ui.md",
+        "docs/plans/progress/agent-02.json"
+      ],
+      "read_only": ["core/**", "core/contracts/**", "core/module_manager/**"],
+      "test_scope": ["apps/workbench/tests/"]
+    },
+    "agent-03": {
+      "role": "Process, Persistence, Accounts",
+      "owns": [
+        "modules/proc_hunter/**",
+        "modules/persistence_hunter/**",
+        "modules/account_hunter/**",
+        "rules/process/**",
+        "rules/persistence/**",
+        "rules/accounts/**",
+        "docs/plans/agents/agent-03-process-persistence-accounts.md",
+        "docs/plans/progress/agent-03.json"
+      ],
+      "read_only": ["core/contracts/**", "core/detection/**", "core/findings/**", "schemas/**"],
+      "test_scope": ["modules/proc_hunter/tests/", "modules/persistence_hunter/tests/", "modules/account_hunter/tests/"]
+    },
+    "agent-04": {
+      "role": "Network, Log, Device",
+      "owns": [
+        "modules/net_hunter/**",
+        "modules/log_hunter/**",
+        "modules/device_hunter/**",
+        "rules/network/**",
+        "docs/plans/agents/agent-04-network-log-device.md",
+        "docs/plans/progress/agent-04.json"
+      ],
+      "read_only": ["core/contracts/**", "core/detection/**", "core/findings/**", "schemas/**"],
+      "test_scope": ["modules/net_hunter/tests/", "modules/log_hunter/tests/", "modules/device_hunter/tests/"]
+    },
+    "agent-05": {
+      "role": "Malware, Filesystem, Browser",
+      "owns": [
+        "modules/malware_hunter/**",
+        "modules/file_hunter/**",
+        "modules/browser_hunter/**",
+        "rules/malware/**",
+        "rules/filesystem/**",
+        "integrations/yara/**",
+        "integrations/clamav/**",
+        "docs/plans/agents/agent-05-malware-file-browser.md",
+        "docs/plans/progress/agent-05.json"
+      ],
+      "read_only": ["core/contracts/**", "core/detection/**", "core/evidence/**", "schemas/**"],
+      "test_scope": ["modules/malware_hunter/tests/", "modules/file_hunter/tests/", "modules/browser_hunter/tests/", "integrations/yara/tests/", "integrations/clamav/tests/"]
+    },
+    "agent-06": {
+      "role": "Configuration, Privacy, Extensions",
+      "owns": [
+        "modules/system_profiler/**",
+        "modules/privacy_hunter/**",
+        "modules/hardening_audit/**",
+        "modules/extension_hunter/**",
+        "rules/privacy/**",
+        "rules/hardening/**",
+        "docs/plans/agents/agent-06-config-privacy-extensions.md",
+        "docs/plans/progress/agent-06.json"
+      ],
+      "read_only": ["core/contracts/**", "core/detection/**", "core/findings/**", "schemas/**"],
+      "test_scope": ["modules/system_profiler/tests/", "modules/privacy_hunter/tests/", "modules/hardening_audit/tests/", "modules/extension_hunter/tests/"]
+    },
+    "agent-07": {
+      "role": "Vulnerability, Threat Intelligence, Baselines",
+      "owns": [
+        "modules/vuln_hunter/**",
+        "core/baselines/**",
+        "core/threat_intel/**",
+        "rules/correlations/**",
+        "integrations/virustotal/**",
+        "docs/plans/agents/agent-07-vuln-intel-baseline.md",
+        "docs/plans/progress/agent-07.json"
+      ],
+      "read_only": ["core/contracts/**", "core/detection/**", "core/storage/**", "schemas/**"],
+      "test_scope": ["modules/vuln_hunter/tests/", "core/baselines/tests/", "core/threat_intel/tests/", "integrations/virustotal/tests/"]
+    },
+    "agent-08": {
+      "role": "DFIR and Monitoring",
+      "owns": [
+        "modules/forensic_kit/**",
+        "modules/data_guard/**",
+        "rules/ransomware/**",
+        "docs/plans/agents/agent-08-dfir-monitoring.md",
+        "docs/plans/progress/agent-08.json"
+      ],
+      "read_only": ["core/contracts/**", "core/evidence/**", "core/event_bus/**", "schemas/**"],
+      "test_scope": ["modules/forensic_kit/tests/", "modules/data_guard/tests/"]
+    },
+    "agent-09": {
+      "role": "Native macOS Engineering",
+      "owns": [
+        "native/**",
+        "integrations/osquery/**",
+        "integrations/santa/**",
+        "integrations/objective_see/**",
+        "docs/plans/agents/agent-09-native-macos.md",
+        "docs/plans/progress/agent-09.json"
+      ],
+      "read_only": ["core/contracts/**", "schemas/**", "docs/First.md"],
+      "test_scope": ["native/**/Tests/", "integrations/osquery/tests/", "integrations/santa/tests/", "integrations/objective_see/tests/"]
+    },
+    "agent-10": {
+      "role": "QA and Security Engineering",
+      "owns": [
+        "tests/**",
+        "docs/analyst/**",
+        "docs/installation/**",
+        "docs/development/**",
+        "docs/permissions/**",
+        "docs/detections/**",
+        "docs/reports/**",
+        "docs/plans/agents/agent-10-qa-security.md",
+        "docs/plans/progress/agent-10.json"
+      ],
+      "read_only": ["all product source (review only, never edit)"],
+      "test_scope": ["tests/unit/", "tests/integration/", "tests/macos/", "tests/regression/", "tests/permissions/", "tests/performance/"]
+    }
+  },
+  "notes": [
+    "agent-00's test_hint in the original draft referenced tests/integration/test_contracts/, which belongs to agent-10. agent-00 must request a contract test slot from agent-10 rather than write there; its own validation goes in scripts/ and core/contracts/ self-checks under its own ownership.",
+    "Module agents write tests inside their own module directories (e.g. modules/<name>/tests/). Shared top-level tests/** is exclusively agent-10's.",
+    "Fixtures: module agents keep fixtures in their own tests/fixtures/; agent-10 owns tests/fixtures/ for shared cross-module fixtures."
+  ]
+}

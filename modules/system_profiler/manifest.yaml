@@ -1,0 +1,27 @@
+id: system_profiler
+name: SystemProfiler
+version: 1.0.0
+description: Complete system inventory and security posture discovery (First.md Module 01).
+platform:
+  os: macos
+  architectures: [arm64, x86_64]
+  minimum_macos: "13.0"
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 600
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: |
+    SystemProfiler only reads system configuration and application bundles.
+    Root makes more checks available; Full Disk Access is needed for protected
+    locations. Missing checks are reported as collection gaps, never as secure.
+    It never modifies the system, installs profiles, or changes MDM state.
+dependencies: []
+outputs:
+  - observation
+  - finding
+  - evidence_reference

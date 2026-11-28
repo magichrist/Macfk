@@ -1,0 +1,26 @@
+id: MAC-ACCT-002
+name: Unexpected SSH authorized key
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: account_hunter
+conditions:
+  all:
+    - field: ssh.expected
+      operator: equals
+      value: false
+explanation: >
+  An SSH authorized key is present that is not on the expected key list.
+  Unauthorized SSH keys are a common stealth persistence mechanism.
+false_positive_notes:
+  - Developer-created keys for legitimate access
+  - Add known key fingerprints to the expected list in the module configuration
+recommended_actions:
+  - Verify the key owner and whether it is still needed
+  - Inspect the key comment and login history for the account
+  - Remove unauthorized keys from authorized_keys files
+references:
+  - https://example.com/docs/account-unexpected-ssh-key
+tests:
+  - fixtures/obs-acct-ssh-unexpected-key.json

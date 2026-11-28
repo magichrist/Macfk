@@ -1,0 +1,5 @@
+Executable=/usr/bin/python3
+Identifier=com.apple.python3
+signed
+Authority=Apple Mac OS Application Signing
+Authority=Apple Root CA

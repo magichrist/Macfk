@@ -1,0 +1,30 @@
+id: MAC-SYSPROF-001
+name: Rosetta 2 translation is active
+version: 1
+severity: info
+confidence: high
+scope:
+  module: system_profiler
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: system_architecture
+    - field: machine_arch
+      operator: equals
+      value: arm64
+    - field: rosetta_active
+      operator: equals
+      value: true
+explanation: >
+  The system is executing x86_64 binaries under Rosetta 2 translation on
+  Apple Silicon. This is expected for Intel-only software but marks an
+  architecture transition in progress.
+false_positive_notes:
+  - Intel-only applications legitimately run under Rosetta 2
+recommended_actions:
+  - Identify translated executables and prefer native arm64 builds where available
+references:
+  - https://support.apple.com/guide/mac-help/use-rosetta-to-run-intel-apps-on-apple-silicon-mh11223/mac
+tests:
+  - modules/system_profiler/tests/fixtures/sysctl_rosetta_on.txt

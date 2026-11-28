@@ -1,0 +1,49 @@
+# ForensicKit configuration (First.md Module 15).
+# Options can be overridden at execution time through module options.
+
+default_profile: basic
+
+# Collection profiles. The default profile must never collect sensitive
+# browser or TCC artifacts; those require explicit authorization.
+profiles:
+  basic:
+    - system_profile
+    - process_snapshot
+    - file_metadata
+  standard:
+    - system_profile
+    - process_snapshot
+    - network_snapshot
+    - persistence_collection
+    - log_export
+    - quarantine_metadata
+    - file_metadata
+  forensic:
+    - system_profile
+    - process_snapshot
+    - network_snapshot
+    - persistence_collection
+    - log_export
+    - fsevents_artifacts
+    - quarantine_metadata
+    - app_metadata
+    - accounts
+    - extensions
+    - file_metadata
+    # Sensitive scopes — collected only when explicitly authorized:
+    - tcc
+    - browser_artifacts
+
+sensitive_scopes:
+  - tcc
+  - browser_artifacts
+
+evidence_root: evidence_store/forensic_kit
+max_package_size_mb: 1000
+subprocess_timeout_seconds: 30
+max_output_bytes: 1048576
+
+# Locations snapshotted for file metadata when no paths are supplied.
+default_file_metadata_paths:
+  - /tmp
+  - ~/Downloads

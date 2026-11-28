@@ -1,0 +1,46 @@
+{
+  "observation_id": "obs-proc-ad-hoc-1",
+  "module_id": "proc_hunter",
+  "source": "ps",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "process",
+  "object_identifier": "7766",
+  "evidence_reference": null,
+  "attributes": {
+    "process": {
+      "pid": 7766,
+      "ppid": 1,
+      "uid": 501,
+      "gid": 20,
+      "user": "alice",
+      "group": "staff",
+      "name": "dev-tool",
+      "path": "/Users/alice/bin/dev-tool",
+      "args": ["--serve"],
+      "start_time": "2026-01-01T00:30:00+00:00",
+      "cpu_percent": 0.1,
+      "mem_bytes": 3072000
+    },
+    "parent": {
+      "pid": 1,
+      "name": "launchd",
+      "path": "/sbin/launchd"
+    },
+    "executable": {
+      "path": "/Users/alice/bin/dev-tool",
+      "args": ["--serve"],
+      "exists": true,
+      "sha256": "hhh66666"
+    },
+    "code_signing": {
+      "signed": true,
+      "status": "signed",
+      "signer": "ad_hoc",
+      "team_id": null,
+      "signing_identifier": null,
+      "notarized": false,
+      "authorities": [],
+      "error": null
+    }
+  }
+}

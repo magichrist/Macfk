@@ -1,0 +1,50 @@
+# DataGuard configuration (First.md Module 14, T-08-04 / T-08-05).
+# Override at execution time through module options.
+
+monitor:
+  max_queue_size: 1024
+  max_events_per_second: 1000
+  window_seconds: 60
+
+detection:
+  # Absolute rate thresholds (events per minute per process).
+  modifications_per_min_anomaly: 60
+  renames_per_min_anomaly: 30
+  deletions_per_min_anomaly: 30
+  archives_per_min_anomaly: 10
+  # Baseline-relative detection: current > max(threshold, baseline * multiplier).
+  baseline_multiplier: 10.0
+  min_events_for_anomaly: 10
+  large_transfer_bytes: 1073741824  # 1 GB
+
+  # Processes known to perform legitimate bulk file operations. High activity
+  # from these is a false-positive candidate, not ransomware.
+  authorized_processes:
+    - cp
+    - rsync
+    - ditto
+    - tmutil
+    - backupd
+    - mds
+    - mdworker
+    - TrustedInstaller
+
+  # File extensions commonly appended by ransomware families (indicators only).
+  ransomware_extensions:
+    - .locked
+    - .encrypted
+    - .crypt
+    - .cryp1
+    - .enc
+    - .ransom
+    - .wncry
+    - .xyz
+    - .abc
+    - .zzz
+
+  sensitive_directories:
+    - /Users
+    - /Library
+    - /System/Library
+    - ~/Documents
+    - ~/Desktop

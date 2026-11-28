@@ -1,0 +1,37 @@
+id: MAC-PERSIST-001
+name: Enabled persistence item references executable in a temporary directory
+version: 1
+severity: high
+confidence: high
+scope:
+  module: persistence_hunter
+conditions:
+  all:
+    - any:
+        - field: executable.path
+          operator: is_under
+          value: /tmp
+        - field: executable.path
+          operator: is_under
+          value: /private/var/folders
+    - field: persistence.enabled
+      operator: equals
+      value: true
+explanation: >
+  An enabled persistence item launches an executable located in a temporary
+  directory. Legitimate software normally installs executables outside /tmp and
+  per-user temporary folders; malware commonly persists from temp locations so
+  the executable does not survive a reboot in an obvious installed location.
+false_positive_notes:
+  - Authorized developer testing environments
+  - Known software installers that stage or run from /tmp
+  - Unsigned or temporary does not equal malicious; corroborate with other evidence
+recommended_actions:
+  - Inspect executable signature, Team ID, and notarization status
+  - Verify executable ownership and creation timestamp
+  - Hash the executable and check threat intelligence
+  - Correlate with process execution and network evidence
+references:
+  - https://example.com/docs/persistence-temp-executable
+tests:
+  - fixtures/obs-persist-temp-executable.json

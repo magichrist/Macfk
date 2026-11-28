@@ -1,0 +1,36 @@
+id: MAC-PRIV-001
+name: Unsigned application with Accessibility access
+version: 1
+severity: high
+confidence: high
+scope:
+  module: privacy_hunter
+conditions:
+  all:
+    - field: purpose
+      operator: equals
+      value: Accessibility
+    - field: granted
+      operator: equals
+      value: true
+    - field: is_apple
+      operator: equals
+      value: false
+    - field: bundle_signed
+      operator: equals
+      value: false
+explanation: >
+  An application that is not Apple-signed and has no valid code signature has
+  been granted Accessibility access, which allows it to control the system and
+  other applications.
+false_positive_notes:
+  - Legitimate accessibility tools from known developers
+  - Developer testing environments
+recommended_actions:
+  - Inspect the application signature and origin
+  - Review System Settings > Privacy & Security > Accessibility
+  - Revoke access if the application is unrecognized
+references:
+  - https://support.apple.com/guide/mac-help/control-access-to-your-mac-mh10705/mac
+tests:
+  - modules/privacy_hunter/tests/fixtures/codesign_unsigned.txt

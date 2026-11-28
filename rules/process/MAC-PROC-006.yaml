@@ -1,0 +1,26 @@
+id: MAC-PROC-006
+name: Ad-hoc signed process
+version: 1
+severity: low
+confidence: medium
+scope:
+  module: proc_hunter
+conditions:
+  all:
+    - field: code_signing.signer
+      operator: equals
+      value: ad_hoc
+explanation: >
+  A running process is signed ad-hoc (self-signed, not chain-verified).
+  Ad-hoc signing is common in developer tooling but is unusual for
+  user-facing production software and deserves a note in process inventory.
+false_positive_notes:
+  - Developer tools, compilers, and locally built binaries
+  - Never treat ad-hoc signing as malicious by itself
+recommended_actions:
+  - Inspect the executable origin and build context
+  - Correlate with parent process and network evidence
+references:
+  - https://example.com/docs/process-ad-hoc-signing
+tests:
+  - fixtures/obs-proc-ad-hoc.json

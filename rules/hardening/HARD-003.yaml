@@ -1,0 +1,26 @@
+id: HARD-003
+name: Gatekeeper assessments are disabled
+version: 1
+severity: medium
+confidence: high
+scope:
+  module: hardening_audit
+conditions:
+  all:
+    - field: check
+      operator: equals
+      value: gatekeeper
+    - field: enabled
+      operator: equals
+      value: false
+explanation: >
+  Gatekeeper is disabled, so unsigned or notarization-failed applications can
+  open without a warning.
+false_positive_notes:
+  - Temporarily disabled for signed-by-local-CA internal tools
+recommended_actions:
+  - "Re-enable Gatekeeper: run spctl --master-enable"
+references:
+  - https://support.apple.com/guide/mac-help/protect-your-mac-from-malware-mh29554/mac
+tests:
+  - modules/hardening_audit/tests/fixtures/spctl_disabled.txt

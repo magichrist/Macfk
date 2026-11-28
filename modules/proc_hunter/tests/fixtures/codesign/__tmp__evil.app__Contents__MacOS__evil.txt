@@ -1,0 +1,3 @@
+EXIT_CODE=1
+Executable=/tmp/evil.app/Contents/MacOS/evil
+code signature invalid

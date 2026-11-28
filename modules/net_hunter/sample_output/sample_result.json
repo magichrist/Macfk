@@ -1,0 +1,85 @@
+{
+  "module_id": "net_hunter",
+  "module_version": "1.0.0",
+  "started_at": "2026-01-01T00:00:00+00:00",
+  "completed_at": "2026-01-01T00:00:05+00:00",
+  "status": "SUCCESS",
+  "observations": [
+    {
+      "observation_id": "obs-socket-1",
+      "module_id": "net_hunter",
+      "source": "lsof",
+      "timestamp": "2026-01-01T00:00:01+00:00",
+      "object_type": "socket",
+      "object_identifier": "tcp 192.168.1.5:54321 -> 185.220.101.1:443 [ESTABLISHED]",
+      "attributes": {
+        "protocol": "tcp",
+        "local_address": "192.168.1.5",
+        "local_port": 54321,
+        "remote_address": "185.220.101.1",
+        "remote_port": 443,
+        "state": "ESTABLISHED",
+        "pid": 1234,
+        "process_name": "Google",
+        "process_path": null,
+        "uid": 501,
+        "is_listener": false,
+        "is_established": true,
+        "is_localhost": false
+      },
+      "evidence_reference": "lsof:-i-n-P"
+    },
+    {
+      "observation_id": "obs-dns-1",
+      "module_id": "net_hunter",
+      "source": "scutil",
+      "timestamp": "2026-01-01T00:00:02+00:00",
+      "object_type": "dns_config",
+      "object_identifier": "dns_resolvers",
+      "attributes": {
+        "resolvers": ["192.168.1.1", "8.8.8.8"],
+        "search_domains": ["home.arpa", "example.com"]
+      },
+      "evidence_reference": "scutil:--dns"
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "finding-1",
+      "rule_id": "MAC-NET-001",
+      "module_id": "net_hunter",
+      "title": "Connection to suspicious destination",
+      "description": "An established socket connection to a destination configured as suspicious. This is a snapshot signal only and not continuous network surveillance.",
+      "severity": "HIGH",
+      "confidence": "MEDIUM",
+      "status": "new",
+      "first_seen": "2026-01-01T00:00:03+00:00",
+      "last_seen": "2026-01-01T00:00:03+00:00",
+      "related_observations": ["obs-socket-1"],
+      "evidence_references": ["lsof:-i-n-P"],
+      "explanation": "An established socket connection to a destination configured as suspicious. This is a snapshot signal only and not continuous network surveillance.",
+      "recommended_actions": [
+        "Inspect the owning process signature and executable path",
+        "Correlate with process and DNS evidence",
+        "Verify the destination is authorized for this host"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/network"
+      ]
+    }
+  ],
+  "evidence": [],
+  "warnings": [],
+  "errors": [],
+  "collection_gaps": [],
+  "statistics": {
+    "sockets": 1,
+    "established_connections": 1,
+    "listening_sockets": 0,
+    "interfaces": 0,
+    "dns_resolvers": 2,
+    "findings": 1,
+    "collection_gaps": 0,
+    "tools_used": ["lsof", "scutil"]
+  }
+}

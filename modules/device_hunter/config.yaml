@@ -1,0 +1,28 @@
+# DeviceHunter configuration. Values may be overridden at runtime via module options.
+detection:
+  enabled: true
+  # Known-good USB devices (vendor_id:product_id) that are not flagged.
+  known_good_usb_devices:
+    - "0x05ac:0x8406"   # Apple internal USB hub example
+    - "0x05ac:0x1234"   # Apple USB storage example
+  # Known-good storage serials that are not flagged.
+  known_good_storage_serials: []
+  # Known-good storage serials that are not flagged.
+  known_good_storage_serials: []
+  # Storage device name hints used to classify a USB device as storage.
+  storage_name_hints:
+    - "disk"
+    - "drive"
+    - "flash"
+    - "storage"
+    - "ssd"
+    - "hdd"
+    - "sd card"
+  # Flag any newly connected device not seen before (baseline handled externally).
+  flag_new_devices: false
+collection:
+  sources:
+    - usb
+    - storage
+    - bluetooth
+    - pairing

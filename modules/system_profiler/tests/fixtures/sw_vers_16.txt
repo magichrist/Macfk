@@ -1,0 +1,3 @@
+ProductName:	macOS
+ProductVersion:	16.0
+BuildVersion:	24A5287q

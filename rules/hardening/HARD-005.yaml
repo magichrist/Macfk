@@ -1,0 +1,26 @@
+id: HARD-005
+name: Remote Login (SSH) is enabled
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: hardening_audit
+conditions:
+  all:
+    - field: check
+      operator: equals
+      value: remote_login
+    - field: enabled
+      operator: equals
+      value: true
+explanation: >
+  Remote Login (SSH) is enabled, increasing the network attack surface unless
+  it is intentionally required.
+false_positive_notes:
+  - Intentionally enabled for remote administration
+recommended_actions:
+  - Confirm SSH is intentionally enabled; disable in System Settings > General > Sharing
+references:
+  - https://support.apple.com/guide/mac-help/control-access-to-your-mac-mh10705/mac
+tests:
+  - modules/hardening_audit/tests/fixtures/launchctl_with_ssh.txt

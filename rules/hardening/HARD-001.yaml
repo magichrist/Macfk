@@ -1,0 +1,26 @@
+id: HARD-001
+name: System Integrity Protection is disabled
+version: 1
+severity: high
+confidence: high
+scope:
+  module: hardening_audit
+conditions:
+  all:
+    - field: check
+      operator: equals
+      value: sip
+    - field: enabled
+      operator: equals
+      value: false
+explanation: >
+  System Integrity Protection (SIP) is disabled, weakening protection of
+  system files and processes even for root.
+false_positive_notes:
+  - Deliberately disabled for kernel extension development
+recommended_actions:
+  - "Re-enable SIP: boot into Recovery OS and run csrutil enable"
+references:
+  - https://support.apple.com/guide/mac-help/protect-your-mac-from-malware-mh29554/mac
+tests:
+  - modules/hardening_audit/tests/fixtures/csrutil_disabled.txt

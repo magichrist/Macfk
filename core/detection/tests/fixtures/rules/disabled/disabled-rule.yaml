@@ -1,0 +1,17 @@
+id: MAC-DISABLED-001
+name: disabled rule
+version: 1
+severity: low
+confidence: low
+scope:
+  module: proc_hunter
+disabled: true
+conditions:
+  all:
+    - field: object_identifier
+      operator: equals
+      value: /tmp/never
+explanation: x
+false_positive_notes: []
+recommended_actions: []
+references: []

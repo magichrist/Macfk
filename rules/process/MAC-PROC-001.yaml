@@ -1,0 +1,42 @@
+id: MAC-PROC-001
+name: Shell or script interpreter launched by a Microsoft Office application
+version: 1
+severity: high
+confidence: high
+scope:
+  module: proc_hunter
+conditions:
+  all:
+    - field: parent.name
+      operator: in
+      value:
+        - "Microsoft Word"
+        - "Microsoft Excel"
+        - "Microsoft PowerPoint"
+        - "Microsoft Outlook"
+    - field: process.name
+      operator: in
+      value:
+        - bash
+        - zsh
+        - sh
+        - osascript
+        - python
+        - python3
+        - perl
+        - ruby
+explanation: >
+  A Microsoft Office application spawned a shell or script interpreter. This
+  is a classic macro-malware behavior pattern: Office is unlikely to launch
+  bash, zsh, osascript, Python, Perl, or Ruby in normal operation.
+false_positive_notes:
+  - Authorized developer testing or automation driven from Office add-ins
+  - Legitimate Office macros that intentionally invoke scripting
+recommended_actions:
+  - Inspect the Office document's macros and origin
+  - Examine the interpreter process command line and child processes
+  - Correlate with file and network evidence for the Office process
+references:
+  - https://example.com/docs/process-office-launched-interpreter
+tests:
+  - fixtures/obs-proc-office-interpreter.json

@@ -1,0 +1,1 @@
+"""LogHunter tests."""

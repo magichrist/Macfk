@@ -1,0 +1,35 @@
+id: MAC-NET-001
+name: Connection to suspicious destination
+version: 1
+severity: high
+confidence: medium
+scope:
+  module: net_hunter
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: socket
+    - field: attributes.state
+      operator: equals
+      value: ESTABLISHED
+    - field: attributes.remote_address
+      operator: in
+      value:
+        - 185.220.101.1
+        - 185.220.101.2
+        - 91.219.53.100
+explanation: >
+  An established socket connection to a destination configured as suspicious.
+  This is a snapshot signal only and not continuous network surveillance.
+false_positive_notes:
+  - Authorized security tooling reaching external infrastructure
+  - Legitimate connections to monitored or research destinations
+recommended_actions:
+  - Inspect the owning process signature and executable path
+  - Correlate with process and DNS evidence
+  - Verify the destination is authorized for this host
+references:
+  - https://developer.apple.com/documentation/network
+tests:
+  - modules/net_hunter/tests/fixtures/lsof_suspicious_destination.txt

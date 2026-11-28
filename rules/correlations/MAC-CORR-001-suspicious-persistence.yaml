@@ -1,0 +1,36 @@
+id: MAC-CORR-001
+name: Suspicious persistence chain
+version: 1
+severity: high
+confidence: medium
+scope:
+  module: correlation
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: executable
+    - field: attributes.signature
+      operator: equals
+      value: unsigned
+    - field: object_type
+      operator: equals
+      value: persistence
+    - field: object_type
+      operator: equals
+      value: process_execution
+explanation: >
+  A new executable is paired with an unsigned signature, a new persistence item
+  (LaunchAgent/LaunchDaemon), and unexpected execution. Per First.md §7.4 this is
+  an elevated investigation priority — an investigation pattern, not automatic
+  proof of compromise.
+false_positive_notes:
+  - Authorized developer installers and unsigned but legitimate build artifacts
+  - Known software updaters that register persistence
+recommended_actions:
+  - Inspect the executable's code signature and provenance
+  - Correlate the persistence item and process execution with the same binary
+  - Check creation timestamps and quarantine origin
+references:
+  - "First.md §7.4 Cross-module correlation examples — Suspicious persistence"
+tests: []

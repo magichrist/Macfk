@@ -1,0 +1,28 @@
+id: data_guard
+name: DataGuard
+version: 1.0.0
+description: Behavioral monitoring for ransomware-like activity and possible data exfiltration
+platform:
+  os: macos
+  architectures: [arm64, x86_64]
+  minimum_macos: 13.0
+execution:
+  mode: continuous
+  read_only: true
+  timeout: 300
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: |
+    DataGuard is read-only and behavioral: it observes file and network events
+    and raises hypotheses (\"suspicious behavior\"), never confirmed ransomware
+    or exfiltration. It never blocks, kills, ejects, or modifies anything on
+    the host. Root and Full Disk Access are optional; without them some file
+    activity is not visible and that is reported as a collection gap.
+dependencies: []
+outputs:
+  - observation
+  - event
+  - finding

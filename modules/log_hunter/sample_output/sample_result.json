@@ -1,0 +1,89 @@
+{
+  "module_id": "log_hunter",
+  "module_version": "1.0.0",
+  "started_at": "2026-01-01T10:00:00+00:00",
+  "completed_at": "2026-01-01T10:00:02+00:00",
+  "status": "SUCCESS",
+  "observations": [
+    {
+      "observation_id": "obs-auth-1",
+      "module_id": "log_hunter",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:02:00+00:00",
+      "object_type": "log_event",
+      "object_identifier": "auth_failure:102:2026-01-01T10:02:00+00:00",
+      "attributes": {
+        "event_type": "auth_failure",
+        "process": "opendirectoryd",
+        "pid": 102,
+        "process_start_time": "2026-01-01T09:00:00+00:00",
+        "subsystem": "com.apple.opendirectoryd",
+        "category": "auth",
+        "message": "authentication failure for user bob",
+        "user": "bob",
+        "uid": 502,
+        "process_identity": {
+          "pid": 102,
+          "name": "opendirectoryd",
+          "start_time": "2026-01-01T09:00:00+00:00"
+        },
+        "user_identity": {
+          "uid": 502,
+          "username": "bob"
+        },
+        "object_identity": {
+          "subsystem": "com.apple.opendirectoryd",
+          "category": "auth"
+        },
+        "event_source": "unified_log"
+      },
+      "evidence_reference": "log_hunter:unified_log:auth_failure:pid102"
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "finding-1",
+      "rule_id": "MAC-LOG-REPEATED_AUTH_FAILURES",
+      "module_id": "log_hunter",
+      "title": "Repeated authentication failures",
+      "description": "6 authentication failures for user 'bob' from process 'opendirectoryd' within a 60-minute window, exceeding the 5 threshold.",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "status": "new",
+      "first_seen": "2026-01-01T10:00:03+00:00",
+      "last_seen": "2026-01-01T10:00:03+00:00",
+      "related_observations": [
+        "obs-auth-1",
+        "obs-auth-2",
+        "obs-auth-3",
+        "obs-auth-4",
+        "obs-auth-5",
+        "obs-auth-6"
+      ],
+      "evidence_references": [
+        "log_hunter:unified_log:auth_failure:pid102"
+      ],
+      "explanation": "6 authentication failures for user 'bob' from process 'opendirectoryd' within a 60-minute window, exceeding the 5 threshold.",
+      "recommended_actions": [
+        "Correlate with the full event timeline",
+        "Inspect the owning process and user context",
+        "Verify the activity is authorized for this host"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ]
+    }
+  ],
+  "evidence": [],
+  "warnings": [],
+  "errors": [],
+  "collection_gaps": [],
+  "statistics": {
+    "log_records": 16,
+    "filtered_out": 0,
+    "observations": 16,
+    "findings": 1,
+    "collection_gaps": 0,
+    "tools_used": ["fixture:unified_log.jsonl"]
+  }
+}

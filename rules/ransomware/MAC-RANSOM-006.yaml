@@ -1,0 +1,30 @@
+id: MAC-RANSOM-006
+name: File encryption indicators
+version: 1
+severity: HIGH
+confidence: MEDIUM
+scope:
+  module: data_guard
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: process_file_activity_summary
+    - field: attributes.suspected_encryption
+      operator: equals
+      value: true
+explanation: >
+  File renames with ransomware-known extensions were observed for a process.
+  This is suspicious behavior consistent with encryption activity; it is not
+  confirmed ransomware until file contents are examined.
+false_positive_notes:
+  - Users may legitimately rename files with unusual extensions
+  - Some backup tools use their own archive extensions
+recommended_actions:
+  - Inspect the renamed files and their extensions
+  - Check file contents for encryption before drawing conclusions
+  - Correlate with modification rate and process identity
+references:
+  - https://developer.apple.com/documentation/coreservices/file_system_events
+tests:
+  - modules/data_guard/tests/fixtures/rules/ransom_rate_events.json

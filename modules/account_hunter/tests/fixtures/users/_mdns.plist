@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>name</key>
+	<string>_mdns</string>
+	<key>uid</key>
+	<integer>65</integer>
+	<key>gid</key>
+	<integer>65</integer>
+	<key>shell</key>
+	<string>/usr/bin/false</string>
+	<key>home</key>
+	<string>/var/empty</string>
+</dict>
+</plist>

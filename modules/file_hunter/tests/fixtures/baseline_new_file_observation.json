@@ -1,0 +1,24 @@
+{
+  "observation_id": "obs-baseline-new-file",
+  "module_id": "file_hunter",
+  "source": "file_hunter",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "file",
+  "object_identifier": "/Users/alice/Desktop/report.pdf",
+  "attributes": {
+    "module_version": "1.0.0",
+    "size": 31200,
+    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "file_type": "other",
+    "is_symlink": false,
+    "hidden": false,
+    "suspicious_path": false,
+    "recently_created": true,
+    "permission_issues": [],
+    "is_bundle": false,
+    "embedded_script": false,
+    "quarantine": true,
+    "baseline_status": "new"
+  },
+  "evidence_reference": "file_hunter:file:obs-baseline-new-file"
+}

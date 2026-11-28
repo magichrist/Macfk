@@ -1,0 +1,35 @@
+# ProcHunter configuration (editable by the analyst).
+# These are defaults; the workbench may override them per run.
+
+collection:
+  sources:
+    - ps
+  timeout_seconds: 30
+  ps_command:
+    - /bin/ps
+    - -axww
+    - -o
+    - pid=,ppid=,uid=,gid=,comm=,etimes=,%cpu=,%mem=,args=
+
+detection:
+  enabled: true
+  office_apps:
+    - "Microsoft Word"
+    - "Microsoft Excel"
+    - "Microsoft PowerPoint"
+    - "Microsoft Outlook"
+  interpreters:
+    - bash
+    - zsh
+    - sh
+    - python
+    - python3
+    - perl
+    - ruby
+    - osascript
+  expected_parents:
+    - launchd
+    - Terminal
+    - iTerm2
+    - code
+    - Xcode

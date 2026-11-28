@@ -1,0 +1,32 @@
+id: log_hunter
+name: LogHunter
+version: 1.0.0
+description: >
+  Unified Log collection and security event investigation. Collects
+  authentication, login/logout, sudo, SSH, application execution, launchd,
+  TCC, XProtect/Gatekeeper, system extension, network, install, configuration
+  and crash events with custom predicates and time-range filtering.
+platform:
+  os: macos
+  architectures: [arm64, x86_64]
+  minimum_macos: 13.0
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 300
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: |
+    LogHunter is read-only and collects Unified Log entries via the `log`
+    command-line tooling (OSLogStore command-line fallback). Root or Full Disk
+    Access may be needed for some protected log archives; when unavailable the
+    module reports a collection gap instead of pretending the system is fully
+    audited. Collection is a snapshot, not continuous telemetry.
+dependencies: []
+outputs:
+  - observation
+  - finding
+  - evidence_reference

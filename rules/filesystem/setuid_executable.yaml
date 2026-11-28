@@ -1,0 +1,32 @@
+id: MAC-FILE-SETUID-EXECUTABLE-001
+name: Setuid or setgid executable
+version: 1
+severity: high
+confidence: high
+scope:
+  module: file_hunter
+conditions:
+  all:
+    - field: attributes.file_type
+      operator: in
+      value:
+        - macho_32
+        - macho_64
+        - universal
+        - script
+    - field: attributes.permission_issues
+      operator: contains
+      value: setuid
+explanation: >
+  A setuid (or setgid) executable runs with the file owner's privileges.
+  Unexpected setuid binaries are a classic local privilege-escalation target.
+false_positive_notes:
+  - Legitimate system setuid binaries (e.g. /usr/bin/passwd)
+  - Developer tools that legitimately install setuid helpers
+recommended_actions:
+  - Verify the binary's signature and provenance
+  - Compare against the system baseline for known setuid executables
+  - Investigate any recent modification to the file
+references: []
+tests:
+  - modules/file_hunter/tests/fixtures/setuid_executable_observation.json

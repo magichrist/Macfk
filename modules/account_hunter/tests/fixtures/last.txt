@@ -1,0 +1,2 @@
+alice   ttys000                   Wed Nov 25 09:14   - 01:02
+bob     ttys001                   Wed Nov 25 10:00     still logged in

@@ -1,0 +1,44 @@
+id: MAC-CORR-003
+name: Possible ransomware chain
+version: 1
+severity: critical
+confidence: medium
+scope:
+  module: correlation
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: file_activity
+    - field: attributes.change_rate
+      operator: is_over
+      value: 100
+    - field: object_type
+      operator: equals
+      value: file_activity
+    - field: attributes.mass_rename
+      operator: equals
+      value: true
+    - field: object_type
+      operator: equals
+      value: executable
+    - field: attributes.unexpected
+      operator: equals
+      value: true
+    - field: object_type
+      operator: equals
+      value: backup_interference
+explanation: >
+  High-frequency file changes combined with mass file renaming, an unexpected
+  executable, and backup interference. Per First.md §7.4 this is a ransomware
+  investigation — an investigation pattern, not automatic proof of compromise.
+false_positive_notes:
+  - Legitimate bulk file operations (backups, photo imports, build outputs)
+  - Backup software that temporarily interferes with other backup targets
+recommended_actions:
+  - Isolate the host and identify the responsible process
+  - Correlate file changes with the unexpected executable
+  - Verify backup integrity and check for ransom notes
+references:
+  - "First.md §7.4 Cross-module correlation examples — Possible ransomware"
+tests: []

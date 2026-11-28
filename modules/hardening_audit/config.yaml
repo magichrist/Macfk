@@ -1,0 +1,17 @@
+profile: default
+profiles:
+  default:
+    description: Common baseline checks
+    checks: [sip, filevault, gatekeeper, firewall, automatic_updates, remote_login, guest_account, secure_boot]
+    mdm: true
+    configuration_profiles: true
+  minimal:
+    description: Smallest useful set
+    checks: [sip, filevault]
+    mdm: false
+    configuration_profiles: false
+  strict:
+    description: All observable checks
+    checks: [sip, filevault, gatekeeper, firewall, automatic_updates, remote_login, guest_account, secure_boot]
+    mdm: true
+    configuration_profiles: true

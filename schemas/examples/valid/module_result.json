@@ -1,0 +1,16 @@
+{
+  "module_id": "proc_hunter",
+  "module_version": "1.0.0",
+  "started_at": "2026-11-27T10:14:55Z",
+  "completed_at": "2026-11-27T10:15:00Z",
+  "status": "SUCCESS",
+  "observations": [],
+  "findings": [],
+  "evidence": [],
+  "warnings": [],
+  "errors": [],
+  "collection_gaps": [],
+  "statistics": {
+    "processes_enumerated": 142
+  }
+}

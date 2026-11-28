@@ -1,0 +1,45 @@
+{
+  "module_id": "account_hunter",
+  "module_version": "1.0.0",
+  "status": "SUCCESS",
+  "observations": [
+    {
+      "observation_id": "obs-0001",
+      "source": "dslocal",
+      "object_type": "account",
+      "object_identifier": "eve",
+      "attributes": {
+        "account": {
+          "username": "eve",
+          "uid": 503,
+          "account_type": "local",
+          "is_admin": true,
+          "is_expected": false,
+          "created_recently": false
+        }
+      },
+      "evidence_reference": "account_hunter:account:eve"
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "finding-0001",
+      "rule_id": "MAC-ACCT-001",
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "title": "Unexpected administrator account",
+      "related_observations": ["obs-0001"]
+    }
+  ],
+  "statistics": {
+    "accounts": 3,
+    "admin_members": 2,
+    "ssh_keys": 1,
+    "logins": 2,
+    "sessions": 1,
+    "failed_login_count": 6,
+    "observations": 7,
+    "findings": 1,
+    "collection_gaps": 0
+  }
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "device_node": "disk0",
+    "protocol": "NVMe",
+    "size": "500 GB",
+    "removable": false,
+    "mount_point": "/",
+    "external": false
+  },
+  {
+    "device_node": "disk2s1",
+    "protocol": "USB",
+    "size": "1 TB",
+    "removable": true,
+    "mount_point": "/Volumes/Backup",
+    "external": true
+  }
+]

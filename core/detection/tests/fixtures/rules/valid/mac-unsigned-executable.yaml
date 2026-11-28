@@ -1,0 +1,21 @@
+id: MAC-UNSIGNED-001
+name: Unsigned executable running from a user-writable directory
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: proc_hunter
+conditions:
+  all:
+    - field: attributes.code_signed
+      operator: equals
+      value: false
+    - field: object_identifier
+      operator: matches
+      value: /tmp/.*|/Users/.*/.*\.app
+explanation: >
+  An unsigned executable is running from a writable location.
+false_positive_notes: []
+recommended_actions:
+  - Inspect executable signature
+references: []

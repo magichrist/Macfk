@@ -1,0 +1,69 @@
+{
+  "agent_id": "agent-07",
+  "plan_file": "docs/plans/agents/agent-07-vuln-intel-baseline.md",
+  "status": "DONE",
+  "updated_at": "2026-11-28T00:00:00+00:00",
+  "tasks": [
+    {
+      "id": "T-07-01",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/vuln_hunter/tests -q: 23 passed",
+      "note": "module.py engine wiring deferred to T-07-08 (depends on T-07-02/03/05/06 engines)"
+    },
+    {
+      "id": "T-07-02",
+      "status": "DONE",
+      "evidence": "python -m pytest core/threat_intel/tests -q: 16 passed (version_matcher: affected-only matching, vendor-aware, fixed-version wins, prioritize/summarize)",
+      "note": "version_matcher.py already implemented and tested; acceptance criteria met"
+    },
+    {
+      "id": "T-07-03",
+      "status": "DONE",
+      "evidence": "python -m pytest core/threat_intel/tests -q: 27 passed (feeds: NVD/OSV/vendor/homebrew opt-in, freshness TTL, stale surfaced, monkeypatched fetch — no live network)",
+      "note": "core/threat_intel/feeds.py + test_feeds.py"
+    },
+    {
+      "id": "T-07-04",
+      "status": "DONE",
+      "evidence": "python -m pytest core/threat_intel/tests -q: 38 passed (IOC store: hash/IP/domain matching, attribution, expiration, tags, local-only default)",
+      "note": "core/threat_intel/ioc_store.py + test_ioc_store.py"
+    },
+    {
+      "id": "T-07-05",
+      "status": "DONE",
+      "evidence": "python -m pytest integrations/virustotal/tests -q: 9 passed (VirusTotal: opt-in gate, hash-only, no upload, Keychain interface, enrichment logged)",
+      "note": "integrations/virustotal/{client,keychain,reputation}.py + tests"
+    },
+    {
+      "id": "T-07-06",
+      "status": "DONE",
+      "evidence": "python -m pytest core/baselines/tests core/threat_intel/tests -q: 46 passed (baseline: snapshots, compare, diff finding, scope-scoped never universal)",
+      "note": "core/baselines/engine.py + tests"
+    },
+    {
+      "id": "T-07-07",
+      "status": "DONE",
+      "evidence": "python -m pytest core/baselines/tests core/threat_intel/tests -q: 58 passed (correlation: 4 chains, all-contributing-observations semantics)",
+      "note": "rules/correlations/*.yaml + core/threat_intel/correlation.py + tests"
+    },
+    {
+      "id": "T-07-08",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/vuln_hunter/tests -q: 36 passed (module.py wiring + fixtures)",
+      "note": "README, synthetic fixtures, sample output"
+    }
+  ],
+  "tests": {
+    "commands": [
+      "python -m pytest modules/vuln_hunter/tests -q -> 36 passed",
+      "python -m pytest core/baselines/tests core/threat_intel/tests -q -> 58 passed",
+      "python -m pytest integrations/virustotal/tests -q -> 9 passed"
+    ],
+    "last_run": "2026-11-28T00:00:00+00:00",
+    "result": "all scoped tests passed",
+    "scope_rule": "Only run the test paths owned by this agent. Never run bare pytest."
+  },
+  "blockers": [],
+  "requests": [],
+  "notes": []
+}

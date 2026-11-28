@@ -1,0 +1,9 @@
+sensitive_purposes:
+  - Full Disk Access
+  - Accessibility
+  - Screen Recording
+  - Microphone
+  - Camera
+  - Location
+recent_change_days: 7
+trusted_teams: []

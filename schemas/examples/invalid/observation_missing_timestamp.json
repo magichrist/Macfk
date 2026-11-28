@@ -1,0 +1,8 @@
+{
+  "observation_id": "obs-0001",
+  "module_id": "proc_hunter",
+  "source": "ps",
+  "object_type": "process",
+  "object_identifier": "4217",
+  "attributes": {}
+}

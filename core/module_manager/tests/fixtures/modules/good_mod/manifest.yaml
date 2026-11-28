@@ -1,0 +1,20 @@
+id: good_mod
+name: GoodMod
+version: 1.0.0
+description: a good test module
+platform:
+  os: macos
+  architectures: [arm64, x86_64]
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 30
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: ""
+dependencies: []
+outputs:
+  - observation

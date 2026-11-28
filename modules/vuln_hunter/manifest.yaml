@@ -1,0 +1,25 @@
+id: vuln_hunter
+name: VulnHunter
+version: 0.1.0
+description: Software inventory and vulnerability assessment. Collects installed
+  applications, browser versions/extensions, packages, Homebrew formulae, developer
+  dependencies and vulnerable libraries; matches versions against advisories
+  (NVD/OSV/vendor) in a vendor-aware way.
+platform:
+  os: macos
+  architectures: [arm64, x86_64]
+  minimum_macos: "14.0"
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 300
+permissions:
+  root: unavailable
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: VulnHunter reads application bundles and package manifests without
+    modifying the host. Full Disk Access improves coverage of protected locations;
+    its absence is reported as a collection gap, never a silent failure.
+dependencies: []
+outputs: [observation, finding, evidence_reference]

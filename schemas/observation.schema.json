@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://macsoc.dev/schemas/observation.schema.json",
+  "title": "MacSOC Observation",
+  "description": "A collected fact, not necessarily suspicious. Produced by module collectors and normalized before evaluation.",
+  "type": "object",
+  "required": ["observation_id", "module_id", "source", "timestamp", "object_type", "object_identifier", "attributes"],
+  "properties": {
+    "observation_id": {
+      "type": "string",
+      "description": "Globally unique observation identifier"
+    },
+    "module_id": {
+      "type": "string",
+      "description": "Module that collected the observation"
+    },
+    "source": {
+      "type": "string",
+      "description": "Collection source, e.g. ps, launchctl, Unified Log"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC observation timestamp"
+    },
+    "object_type": {
+      "type": "string",
+      "description": "Type of the observed object, e.g. process, launchd_job, socket"
+    },
+    "object_identifier": {
+      "type": "string",
+      "description": "Identifier of the observed object, e.g. PID, label, socket address"
+    },
+    "attributes": {
+      "type": "object",
+      "description": "Typed observation attributes; schema varies by object_type"
+    },
+    "evidence_reference": {
+      "type": ["string", "null"],
+      "description": "Reference to collected evidence, if any"
+    }
+  },
+  "additionalProperties": true
+}

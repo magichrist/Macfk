@@ -1,0 +1,5 @@
+trusted_teams: []
+inspect_signing: true
+sections:
+  system_extensions: true
+  kernel_extensions: true

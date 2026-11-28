@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://macsoc.dev/schemas/evidence.schema.json",
+  "title": "MacSOC Evidence",
+  "description": "A collected artifact with integrity metadata. No passwords, tokens, cookies, or auth secrets are stored here.",
+  "type": "object",
+  "required": ["evidence_id", "source", "original_path", "collected_path", "sha256", "size", "collected_at", "collection_method", "tool_version", "integrity_status"],
+  "properties": {
+    "evidence_id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "description": "Collection source host or tool"
+    },
+    "original_path": {
+      "type": "string",
+      "description": "Original path of the collected artifact"
+    },
+    "collected_path": {
+      "type": "string",
+      "description": "Path where the artifact was stored"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of the collected artifact"
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Size in bytes"
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC collection timestamp"
+    },
+    "collection_method": {
+      "type": "string",
+      "description": "How the artifact was collected, e.g. copy, export, query"
+    },
+    "tool_version": {
+      "type": "string",
+      "description": "Version of the collection tool"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Additional collection metadata"
+    },
+    "integrity_status": {
+      "type": "string",
+      "enum": ["verified", "missing", "tampered", "unverified"]
+    }
+  },
+  "additionalProperties": true
+}

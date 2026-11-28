@@ -1,0 +1,31 @@
+id: MAC-PROC-004
+name: Privileged process executing from a user directory
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: proc_hunter
+conditions:
+  all:
+    - field: process.uid
+      operator: equals
+      value: 0
+    - field: executable.path
+      operator: matches
+      value: "^/Users/"
+explanation: >
+  A process running as root (UID 0) is executing from a user directory under
+  /Users. Root-owned processes normally execute from system locations; a
+  root process running user-located code can indicate privilege escalation
+  or a compromised installer.
+false_positive_notes:
+  - Administrator-intentionally executed root tools from home directories
+  - Mobile device management or management agent actions
+recommended_actions:
+  - Verify the executable signature and ownership
+  - Inspect how the process was started and by whom
+  - Correlate with authentication (sudo) and persistence evidence
+references:
+  - https://example.com/docs/process-root-user-directory
+tests:
+  - fixtures/obs-proc-root-user-dir.json

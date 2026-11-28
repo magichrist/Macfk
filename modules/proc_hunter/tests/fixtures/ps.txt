@@ -1,0 +1,6 @@
+1 0 0 0 launchd 86400 0.1 20480 /sbin/launchd
+123 1 501 20 Example 3600 2.5 102400 /Applications/Example.app/Contents/MacOS/Example
+456 123 501 20 evil 7200 15.0 512000 /tmp/evil.app/Contents/MacOS/evil
+789 1 0 0 root-tool 3600 1.0 102400 /Users/alice/bin/root-tool
+321 1 501 20 python3 300 0.5 45000 /usr/bin/python3
+555 1 501 20 gone 100 0.1 1024 /usr/bin/gone

@@ -1,0 +1,25 @@
+{
+  "observation_id": "obs-recently-created-suspicious",
+  "module_id": "file_hunter",
+  "source": "file_hunter",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "file",
+  "object_identifier": "/private/var/folders/zz/dropped.bin",
+  "attributes": {
+    "module_version": "1.0.0",
+    "size": 999,
+    "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "file_type": "macho_64",
+    "is_symlink": false,
+    "hidden": false,
+    "suspicious_path": true,
+    "recently_created": true,
+    "permission_issues": [],
+    "is_bundle": false,
+    "embedded_script": false,
+    "quarantine": true,
+    "quarantine_origin": "https://example.com/drop.dmg",
+    "baseline_status": "new"
+  },
+  "evidence_reference": "file_hunter:file:obs-recently-created-suspicious"
+}

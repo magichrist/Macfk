@@ -1,0 +1,31 @@
+id: MAC-NET-002
+name: Unusual listening service on a non-standard port
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: net_hunter
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: socket
+    - field: attributes.state
+      operator: equals
+      value: LISTEN
+    - field: attributes.local_port
+      operator: is_over
+      value: 49151
+explanation: >
+  A process is listening on an ephemeral-range port above 49151, which can
+  indicate an ad-hoc or unauthorized listening service.
+false_positive_notes:
+  - Short-lived developer tools and debug servers
+  - Legitimate ephemeral listeners from trusted applications
+recommended_actions:
+  - Identify the owning process and its executable path
+  - Confirm the listener is intentional and authorized
+references:
+  - https://developer.apple.com/documentation/network
+tests:
+  - modules/net_hunter/tests/fixtures/lsof_listener.txt

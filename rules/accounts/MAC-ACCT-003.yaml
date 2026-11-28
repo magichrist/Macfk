@@ -1,0 +1,30 @@
+id: MAC-ACCT-003
+name: Remote Login activated unexpectedly
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: account_hunter
+conditions:
+  all:
+    - field: remote_login.enabled
+      operator: equals
+      value: true
+    - field: remote_login.expected
+      operator: equals
+      value: false
+explanation: >
+  Remote Login (sshd) is enabled but not expected on this system. Remote
+  Login broadens the attack surface and is frequently enabled by attackers
+  for persistent access.
+false_positive_notes:
+  - Systems deliberately administered over SSH
+  - Set expected_remote_login to true in the module configuration for those systems
+recommended_actions:
+  - Confirm Remote Login was intentionally enabled
+  - Inspect authentication logs for unusual SSH sessions
+  - Correlate with unexpected SSH keys and new administrator accounts
+references:
+  - https://example.com/docs/account-remote-login
+tests:
+  - fixtures/obs-acct-remotelogin-unexpected.json

@@ -1,0 +1,3 @@
+AppleMetaNodeLocation: /Local/Default
+RecordName: Guest
+GeneratedUID: ...

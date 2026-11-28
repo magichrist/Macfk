@@ -1,0 +1,2 @@
+/tmp/evil.app/Contents/MacOS/evil: rejected
+source=Gatekeeper

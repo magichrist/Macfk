@@ -1,0 +1,7 @@
+Executable=/Library/SystemExtensions/ABCD1234/com.example.ext/Contents/MacOS/com.example.ext
+Identifier=com.example.ext
+TeamIdentifier=ABCD12345
+signed
+Authority=Developer ID Application: Example (ABCD12345)
+Authority=Developer ID Certification Authority
+Authority=Apple Root CA

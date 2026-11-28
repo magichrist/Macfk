@@ -1,0 +1,46 @@
+{
+  "observation_id": "obs-proc-impersonation-1",
+  "module_id": "proc_hunter",
+  "source": "ps",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "process",
+  "object_identifier": "9987",
+  "evidence_reference": null,
+  "attributes": {
+    "process": {
+      "pid": 9987,
+      "ppid": 1,
+      "uid": 501,
+      "gid": 20,
+      "user": "alice",
+      "group": "staff",
+      "name": "com.apple.Helper",
+      "path": "/Users/alice/Library/Application Support/com.apple.Helper/Contents/MacOS/com.apple.Helper",
+      "args": [],
+      "start_time": "2026-01-01T00:15:00+00:00",
+      "cpu_percent": 1.0,
+      "mem_bytes": 1024000
+    },
+    "parent": {
+      "pid": 1,
+      "name": "launchd",
+      "path": "/sbin/launchd"
+    },
+    "executable": {
+      "path": "/Users/alice/Library/Application Support/com.apple.Helper/Contents/MacOS/com.apple.Helper",
+      "args": [],
+      "exists": true,
+      "sha256": "iii33333"
+    },
+    "code_signing": {
+      "signed": true,
+      "status": "signed",
+      "signer": "developer_id",
+      "team_id": "XXXX9999",
+      "signing_identifier": "com.evil.helper",
+      "notarized": false,
+      "authorities": ["Developer ID Application: Evil Corp (XXXX9999)"],
+      "error": null
+    }
+  }
+}

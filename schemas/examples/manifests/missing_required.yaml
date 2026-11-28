@@ -1,0 +1,17 @@
+id: missing_required
+name: Missing Required
+description: manifest missing version and platform
+platform:
+  os: macos
+  architectures:
+    - arm64
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 60
+permissions:
+  root: optional
+  full_disk_access: optional
+dependencies: []
+outputs:
+  - observation

@@ -1,0 +1,36 @@
+[
+  {
+    "comment": "Regression fixture for MAC-RANSOM-001/002/003/005/006: rapid file activity from an unauthorized process",
+    "events": [
+      {
+        "event_id": "fix-ransom-rate-001",
+        "timestamp": "2026-01-01T00:00:00+00:00",
+        "event_type": "file_modified",
+        "process": {"pid": 4321, "name": "EvilApp", "path": "/private/tmp/EvilApp", "start_time": "2026-01-01T00:00:00+00:00", "user": "alice"},
+        "file": {"path": "/Users/alice/Documents/file001.txt", "size": 1024, "extension": ".txt"}
+      },
+      {
+        "event_id": "fix-ransom-rate-002",
+        "timestamp": "2026-01-01T00:00:00+00:00",
+        "event_type": "file_modified",
+        "process": {"pid": 4321, "name": "EvilApp", "path": "/private/tmp/EvilApp", "start_time": "2026-01-01T00:00:00+00:00", "user": "alice"},
+        "file": {"path": "/Users/alice/Documents/file002.txt", "size": 2048, "extension": ".txt"}
+      },
+      {
+        "event_id": "fix-ransom-rate-003",
+        "timestamp": "2026-01-01T00:00:00+00:00",
+        "event_type": "file_modified",
+        "process": {"pid": 4321, "name": "EvilApp", "path": "/private/tmp/EvilApp", "start_time": "2026-01-01T00:00:00+00:00", "user": "alice"},
+        "file": {"path": "/Users/alice/Documents/file003.txt", "size": 512, "extension": ".txt"}
+      },
+      {
+        "event_id": "fix-ransom-rate-004",
+        "timestamp": "2026-01-01T00:00:00+00:00",
+        "event_type": "file_renamed",
+        "process": {"pid": 4321, "name": "EvilApp", "path": "/private/tmp/EvilApp", "start_time": "2026-01-01T00:00:00+00:00", "user": "alice"},
+        "file": {"path": "/Users/alice/Documents/document.pdf", "size": 4096, "extension": ".pdf"},
+        "target_path": "/Users/alice/Documents/document.pdf.locked"
+      }
+    ]
+  }
+]

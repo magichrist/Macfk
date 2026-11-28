@@ -1,0 +1,43 @@
+id: MAC-CORR-002
+name: Possible spyware chain
+version: 1
+severity: high
+confidence: medium
+scope:
+  module: correlation
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: process
+    - field: attributes.unusual
+      operator: equals
+      value: true
+    - field: object_type
+      operator: equals
+      value: permission
+    - field: attributes.permission
+      operator: in
+      value:
+        - screen_recording
+        - accessibility
+    - field: object_type
+      operator: equals
+      value: network_connection
+    - field: attributes.direction
+      operator: equals
+      value: outbound
+explanation: >
+  An unusual application holds screen-recording or accessibility permissions and
+  makes an unexpected outbound connection. Per First.md §7.4 this is a privacy
+  investigation — an investigation pattern, not automatic proof of compromise.
+false_positive_notes:
+  - Legitimate accessibility/screen-recording tools (e.g. password managers, conferencing)
+  - Enterprise management agents with broad permissions
+recommended_actions:
+  - Identify the application and verify its signature and distribution source
+  - Review the TCC grants and the remote destination
+  - Correlate with process execution and filesystem evidence
+references:
+  - "First.md §7.4 Cross-module correlation examples — Possible spyware"
+tests: []

@@ -1,0 +1,29 @@
+id: MAC-PERSIST-004
+name: System-domain persistence item not owned by root
+version: 1
+severity: medium
+confidence: high
+scope:
+  module: persistence_hunter
+conditions:
+  all:
+    - field: domain
+      operator: equals
+      value: system
+    - field: permissions.owned_by_root
+      operator: equals
+      value: false
+explanation: >
+  A system-domain LaunchAgent or LaunchDaemon property list is not owned by
+  root. System persistence items should be root-owned; a different owner may
+  indicate tampering or unauthorized installation into a system domain.
+false_positive_notes:
+  - Administrator-copied user items into system domains
+recommended_actions:
+  - Verify ownership and signature of the referenced executable
+  - Restore root ownership where appropriate
+  - Investigate the modification source
+references:
+  - https://example.com/docs/persistence-ownership
+tests:
+  - fixtures/obs-persist-not-root-owned.json

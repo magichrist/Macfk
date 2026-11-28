@@ -1,0 +1,11 @@
+# VulnHunter configuration (First.md §3 Module 13).
+# External lookups are opt-in and hash-only by default; never auto-upload files.
+feeds:
+  enabled: false
+  nvd: false
+  osv: false
+  vendor_advisories: false
+  homebrew_metadata: false
+ioc_scan: true
+baseline_compare: false
+report_collection_gaps: true

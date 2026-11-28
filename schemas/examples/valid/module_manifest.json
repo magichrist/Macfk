@@ -1,0 +1,25 @@
+{
+  "id": "persistence_hunter",
+  "name": "PersistenceHunter",
+  "version": "1.0.0",
+  "description": "Investigate macOS persistence mechanisms (LaunchAgents, LaunchDaemons, cron, ...)",
+  "platform": {
+    "os": "macos",
+    "architectures": ["arm64", "x86_64"],
+    "minimum_macos": "14.0"
+  },
+  "execution": {
+    "mode": "snapshot",
+    "read_only": true,
+    "timeout": 180
+  },
+  "permissions": {
+    "root": "optional",
+    "full_disk_access": "optional",
+    "tcc": [],
+    "entitlements": [],
+    "notes": "Root and Full Disk Access improve coverage but are not required; missing access is reported as PARTIAL with collection gaps."
+  },
+  "dependencies": [],
+  "outputs": ["observation", "finding", "evidence_reference"]
+}

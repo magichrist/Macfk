@@ -1,0 +1,18 @@
+{
+  "observation_id": "obs-0001",
+  "module_id": "proc_hunter",
+  "source": "ps",
+  "timestamp": "2026-11-27T10:15:00Z",
+  "object_type": "process",
+  "object_identifier": "4217",
+  "attributes": {
+    "name": "python3",
+    "path": "/usr/bin/python3",
+    "pid": 4217,
+    "ppid": 1,
+    "uid": 501,
+    "code_signed": true,
+    "signing_identifier": "org.python.python"
+  },
+  "evidence_reference": null
+}

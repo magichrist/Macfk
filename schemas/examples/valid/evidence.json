@@ -1,0 +1,16 @@
+{
+  "evidence_id": "evidence-0001",
+  "source": "localhost",
+  "original_path": "/Library/LaunchAgents/com.example.test.plist",
+  "collected_path": "/Users/analyst/Library/Application Support/MacSOC/cases/CASE-001/evidence/com.example.test.plist",
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "size": 4096,
+  "collected_at": "2026-11-27T10:15:00Z",
+  "collection_method": "copy",
+  "tool_version": "macsoc 0.1.0",
+  "metadata": {
+    "posix_permissions": "0644",
+    "owner": "root"
+  },
+  "integrity_status": "verified"
+}

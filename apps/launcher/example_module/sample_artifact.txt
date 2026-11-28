@@ -1,0 +1,1 @@
+example artifact for the MacSOC example module

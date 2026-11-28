@@ -1,0 +1,27 @@
+id: MAC-PERSIST-003
+name: Persistence configuration file is world-writable
+version: 1
+severity: high
+confidence: high
+scope:
+  module: persistence_hunter
+conditions:
+  all:
+    - field: permissions.world_writable
+      operator: equals
+      value: true
+explanation: >
+  A persistence configuration file (launchd plist, cron tab, shell startup
+  file) is world-writable. Any local user can then modify what executes on
+  login or boot, which is a privilege-escalation path and is never expected
+  for system-managed persistence items.
+false_positive_notes:
+  - Intentionally shared user-domain locations with relaxed permissions
+recommended_actions:
+  - Tighten file ownership and permissions (world-writable bit must be cleared)
+  - Investigate who modified the persistence file and when
+  - Compare against a known-good baseline
+references:
+  - https://example.com/docs/persistence-file-permissions
+tests:
+  - fixtures/obs-persist-world-writable.json

@@ -1,0 +1,58 @@
+{
+  "module_id": "persistence_hunter",
+  "module_version": "1.0.0",
+  "status": "SUCCESS",
+  "observations": [
+    {
+      "observation_id": "obs-0001",
+      "source": "launchd_plist",
+      "object_type": "persistence_item",
+      "object_identifier": "/Users/alice/Library/LaunchAgents/com.example.temp.plist",
+      "attributes": {
+        "label": "com.example.temp",
+        "domain": "user",
+        "persistence": {
+          "configured": true,
+          "loaded": true,
+          "running": false,
+          "enabled": true,
+          "duplicate_label": false
+        },
+        "executable": {
+          "path": "/tmp/evil.app/Contents/MacOS/evil",
+          "exists": true,
+          "sha256": "deadbeef..."
+        },
+        "code_signing": {
+          "signed": false,
+          "status": "unsigned",
+          "signer": "none"
+        },
+        "permissions": {
+          "owner": "alice",
+          "world_writable": false,
+          "owned_by_root": false
+        }
+      },
+      "evidence_reference": "persistence_hunter:launchd_plist:/Users/alice/Library/LaunchAgents/com.example.temp.plist"
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "finding-0001",
+      "rule_id": "MAC-PERSIST-001",
+      "severity": "HIGH",
+      "confidence": "HIGH",
+      "title": "Enabled persistence item references executable in a temporary directory",
+      "related_observations": ["obs-0001"]
+    }
+  ],
+  "statistics": {
+    "persistence_items": 7,
+    "cron_jobs": 1,
+    "at_jobs": 1,
+    "observations": 10,
+    "findings": 1,
+    "collection_gaps": 0
+  }
+}

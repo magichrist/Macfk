@@ -1,0 +1,2 @@
+MacSOC ForensicKit synthetic sample artifact.
+No live system data is included in this sample.

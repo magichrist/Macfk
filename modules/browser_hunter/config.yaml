@@ -1,0 +1,17 @@
+# BrowserHunter configuration (editable by the analyst).
+# These are defaults; the workbench may override them per scan.
+
+scan:
+  # Application directories to scan for browsers.
+  applications_dirs:
+    - /Applications
+    - ~/Applications
+  # Default scope deliberately excludes history/cookies/auth databases.
+  scope:
+    - browsers
+    - extensions
+    - native_messaging
+    - policies
+    - downloads_quarantine
+  include_forensic_profile: false  # opt-in: stat-only metadata for sensitive DBs
+  max_file_size_bytes: 52428800  # 50 MiB

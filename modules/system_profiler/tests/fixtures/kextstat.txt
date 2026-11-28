@@ -1,0 +1,3 @@
+Index Refs Address            Size       Wired      Name (Version) UUID <Linked Against>
+    1  214 0xffffff8001100000 0x8c98     0x5800     com.apple.kpi.bsd (24.6.0) F1A3E43E-9593-33B3-A977-FCDAA29239E1 <>
+   42    1 0xffffff7f80000000 0x12000    0x12000    com.example.thirdparty.kext (1.0.0) A1B2C3D4-E5F6-7788-99AA-BBCCDDEEFF00 <com.apple.kpi.bsd>

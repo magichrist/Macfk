@@ -1,0 +1,2 @@
+com.apple.example.ext ABCD1234 activated
+com.example.legacy.ext 9Z9Z9Z9Z9Z deactivated

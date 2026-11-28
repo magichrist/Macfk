@@ -1,0 +1,26 @@
+id: HARD-008
+name: Secure Boot is not enabled
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: hardening_audit
+conditions:
+  all:
+    - field: check
+      operator: equals
+      value: secure_boot
+    - field: enabled
+      operator: equals
+      value: false
+explanation: >
+  Secure Boot is not enabled, weakening boot integrity on Apple Silicon and
+  T2-based Intel Macs.
+false_positive_notes:
+  - External boot required for specific workflows
+recommended_actions:
+  - Set Secure Boot to Full Security in Recovery OS Startup Security Utility
+references:
+  - https://support.apple.com/guide/mac-help/startup-security-utility-mh29373/mac
+tests:
+  - modules/hardening_audit/tests/fixtures/csrutil_secure_boot_disabled.txt

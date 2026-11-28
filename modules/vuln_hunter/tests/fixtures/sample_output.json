@@ -1,0 +1,44 @@
+{
+  "description": "Sample VulnHunter ModuleResult output for documentation (T-07-08). Synthetic, offline example.",
+  "module_id": "vuln_hunter",
+  "module_version": "0.1.0",
+  "status": "SUCCESS",
+  "observations": [
+    {
+      "observation_id": "obs-1",
+      "module_id": "vuln_hunter",
+      "source": "vuln_hunter_inventory",
+      "timestamp": "2026-01-15T00:00:00+00:00",
+      "object_type": "application",
+      "object_identifier": "com.example.oldapp",
+      "attributes": {
+        "name": "OldApp",
+        "version": "1.0",
+        "vendor": "ExampleVendor",
+        "bundle_id": "com.example.oldapp",
+        "supported": False
+      }
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "f1",
+      "rule_id": "MAC-VULN-001",
+      "module_id": "vuln_hunter",
+      "title": "Unsupported software detected",
+      "description": "An installed application is marked unsupported ...",
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "status": "new",
+      "related_observations": ["obs-1"]
+    }
+  ],
+  "collection_gaps": [],
+  "statistics": {
+    "observations": 1,
+    "findings": 1,
+    "affected_version_matches": 0,
+    "ioc_matches": 0,
+    "feeds": {"nvd": {"enabled": False}}
+  }
+}

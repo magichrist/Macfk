@@ -1,0 +1,58 @@
+{
+  "observation_id": "obs-persist-unsigned-1",
+  "module_id": "persistence_hunter",
+  "source": "launchd_plist",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "persistence_item",
+  "object_identifier": "~/Library/LaunchAgents/com.dev.tool.plist",
+  "attributes": {
+    "label": "com.dev.tool",
+    "domain": "user",
+    "source": "launchd_plist",
+    "source_path": "/Users/alice/Library/LaunchAgents/com.dev.tool.plist",
+    "source_type": "launchd_plist",
+    "persistence": {
+      "configured": true,
+      "loaded": true,
+      "running": false,
+      "enabled": true,
+      "condition": false,
+      "duplicate_label": false
+    },
+    "executable": {
+      "path": "/Users/alice/Library/Application Support/com.dev.tool/tool",
+      "args": ["--run"],
+      "exists": true,
+      "sha256": "aaaa1111"
+    },
+    "permissions": {
+      "uid": 501,
+      "gid": 20,
+      "owner": "alice",
+      "group": "staff",
+      "mode": "-rwxr-xr-x",
+      "octal": "0755",
+      "world_writable": false,
+      "owned_by_root": false,
+      "size": 41120
+    },
+    "code_signing": {
+      "signed": false,
+      "status": "unsigned",
+      "signer": "none",
+      "team_id": null,
+      "signing_identifier": null,
+      "notarized": false,
+      "authorities": [],
+      "error": null
+    },
+    "launchd": {
+      "run_at_load": true,
+      "keep_alive": false,
+      "on_demand": false,
+      "limit_load_to_session_type": null,
+      "start_interval": null
+    }
+  },
+  "evidence_reference": "persistence_hunter:launchd_plist:/Users/alice/Library/LaunchAgents/com.dev.tool.plist"
+}

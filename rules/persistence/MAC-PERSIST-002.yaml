@@ -1,0 +1,33 @@
+id: MAC-PERSIST-002
+name: Enabled persistence item references a missing executable
+version: 1
+severity: medium
+confidence: high
+scope:
+  module: persistence_hunter
+conditions:
+  all:
+    - field: executable.path
+      operator: exists
+      value: true
+    - field: executable.exists
+      operator: equals
+      value: false
+    - field: persistence.enabled
+      operator: equals
+      value: true
+explanation: >
+  An enabled persistence item references an executable path that does not exist
+  on disk. This may indicate a broken configuration, an incompletely removed
+  item, or persistence whose binary was deleted after installation.
+false_positive_notes:
+  - Temporarily unavailable volumes (external or network drives)
+  - Software that intentionally references optional components
+recommended_actions:
+  - Confirm whether the executable is expected on this system
+  - Remove stale persistence items that point to missing binaries
+  - Investigate how and when the reference was created
+references:
+  - https://example.com/docs/persistence-missing-executable
+tests:
+  - fixtures/obs-persist-missing-executable.json

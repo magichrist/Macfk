@@ -1,0 +1,34 @@
+id: MAC-RANSOM-003
+name: Suspicious mass file deletion
+version: 1
+severity: HIGH
+confidence: MEDIUM
+scope:
+  module: data_guard
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: process_file_activity_summary
+    - field: attributes.deletions_per_minute
+      operator: is_over
+      value: 30
+    - not:
+        field: attributes.process.authorized
+        operator: equals
+        value: true
+explanation: >
+  A process is deleting files at a rate consistent with destructive
+  ransomware behavior. This is suspicious behavior, not confirmed ransomware;
+  maintenance scripts and user-initiated cleanup also delete many files.
+false_positive_notes:
+  - Maintenance scripts and installer cleanup delete files in bulk
+  - Emptying Trash or user-initiated deletions are expected
+recommended_actions:
+  - Inspect what was deleted and whether it can be recovered
+  - Verify the process identity and authorization before any response
+  - Correlate with modification rate and backup-interference indicators
+references:
+  - https://developer.apple.com/documentation/coreservices/file_system_events
+tests:
+  - modules/data_guard/tests/fixtures/rules/ransom_rate_events.json

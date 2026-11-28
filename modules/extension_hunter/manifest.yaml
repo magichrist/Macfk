@@ -1,0 +1,29 @@
+id: extension_hunter
+name: ExtensionHunter
+version: 1.0.0
+description: Inspects software components that extend macOS capabilities (First.md Module 11).
+platform:
+  os: macos
+  architectures: [arm64, x86_64]
+  minimum_macos: "13.0"
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 600
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: |
+    ExtensionHunter reads systemextensionsctl, kextstat and application bundle
+    code-signing metadata. It never installs, unloads, or approves extensions.
+    Root/Full Disk Access may be needed for protected extension directories;
+    missing data is reported as a collection gap, never as a clean bill of
+    health. An unsigned or unknown publisher is reported as a finding, never
+    treated as established fact.
+dependencies: []
+outputs:
+  - observation
+  - finding
+  - evidence_reference

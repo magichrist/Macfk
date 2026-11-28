@@ -1,0 +1,64 @@
+{
+  "agent_id": "agent-06",
+  "plan_file": "docs/plans/agents/agent-06-config-privacy-extensions.md",
+  "status": "DONE",
+  "updated_at": "2026-11-28T00:00:00+00:00",
+  "tasks": [
+    {
+      "id": "T-06-01",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/system_profiler/tests -q → 51 passed including manifest test (synthetic fixtures; arm64/x86_64 architecture detection tested)",
+      "note": null
+    },
+    {
+      "id": "T-06-02",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/system_profiler/tests -q → 51 passed (unavailable posture checks → PARTIAL + collection gaps, never reported secure)",
+      "note": null
+    },
+    {
+      "id": "T-06-03",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/privacy_hunter/tests -q → 35 passed including manifest test",
+      "note": "Reordered ahead of T-06-01/T-06-02 per First.md §23 priority"
+    },
+    {
+      "id": "T-06-04",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/hardening_audit/tests -q → 33 passed including manifest test (fixed collect_all kwargs in test_module.py fakes to match module.run call signature)",
+      "note": "Reordered ahead of T-06-01/T-06-02 per First.md §23 priority"
+    },
+    {
+      "id": "T-06-05",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/extension_hunter/tests -q → 28 passed (publisher verification fixture; unsigned/unknown publisher → finding, not fact)",
+      "note": "Implemented despite Phase-2 labeling because it is independent and unblocked"
+    },
+    {
+      "id": "T-06-06",
+      "status": "DONE",
+      "evidence": "READMEs written for all four modules with permission tables (reason + reduced-privilege behavior); manifest permission fields validated against schemas/module_manifest.schema.json via tests/test_manifest.py in each module; fixed minimum_macos type (string) in all four manifests",
+      "note": "Content ready to feed to agent-10 for master permissions doc"
+    },
+    {
+      "id": "T-06-07",
+      "status": "DONE",
+      "evidence": "READMEs with sample outputs for all four modules; fixtures span macOS 14/15/16 (sw_vers) plus arm64/x86_64; all 147 tests use synthetic fixtures only — no live Mac dependency",
+      "note": null
+    }
+  ],
+  "tests": {
+    "commands": [
+      "python -m pytest modules/system_profiler/tests -q → 51 passed",
+      "python -m pytest modules/extension_hunter/tests -q → 28 passed",
+      "python -m pytest modules/hardening_audit/tests -q → 33 passed",
+      "python -m pytest modules/privacy_hunter/tests -q → 35 passed"
+    ],
+    "last_run": "2026-11-28",
+    "result": "all passed",
+    "scope_rule": "Only run the test paths owned by this agent. Never run bare pytest."
+  },
+  "blockers": [],
+  "requests": [],
+  "notes": []
+}

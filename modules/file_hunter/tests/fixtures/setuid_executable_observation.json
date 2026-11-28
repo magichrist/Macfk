@@ -1,0 +1,26 @@
+{
+  "observation_id": "obs-setuid-executable",
+  "module_id": "file_hunter",
+  "source": "file_hunter",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "file",
+  "object_identifier": "/usr/local/bin/old_helper",
+  "attributes": {
+    "module_version": "1.0.0",
+    "size": 8192,
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "file_type": "macho_64",
+    "is_symlink": false,
+    "hidden": false,
+    "suspicious_path": false,
+    "recently_created": false,
+    "permission_issues": ["setuid"],
+    "owner": "root",
+    "group": "wheel",
+    "is_bundle": false,
+    "embedded_script": false,
+    "quarantine": false,
+    "baseline_status": "matched"
+  },
+  "evidence_reference": "file_hunter:file:obs-setuid-executable"
+}

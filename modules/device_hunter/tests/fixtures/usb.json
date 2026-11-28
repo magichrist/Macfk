@@ -1,0 +1,48 @@
+[
+  {
+    "name": "Apple Internal USB Hub",
+    "vendor_id": "0x05ac",
+    "product_id": "0x8406",
+    "vendor_name": "Apple Inc.",
+    "product_name": "Internal USB Hub",
+    "serial_number": "HUB-SN-001",
+    "speed": "480 Mb/s",
+    "connected": true,
+    "is_storage": false,
+    "device_class": "0x09"
+  },
+  {
+    "name": "SuperFast USB Drive",
+    "vendor_id": "0x1234",
+    "product_id": "0x5678",
+    "vendor_name": "Generic Vendor",
+    "product_name": "USB Mass Storage",
+    "serial_number": "SN123456",
+    "speed": "480 Mb/s",
+    "connected": true,
+    "is_storage": true,
+    "device_class": "0x08"
+  },
+  {
+    "name": "Apple USB Storage",
+    "vendor_id": "0x05ac",
+    "product_id": "0x1234",
+    "vendor_name": "Apple Inc.",
+    "product_name": "USB Storage",
+    "serial_number": "APPLE-SN-001",
+    "speed": "480 Mb/s",
+    "connected": true,
+    "is_storage": true,
+    "device_class": "0x08"
+  },
+  {
+    "name": "USB Keyboard",
+    "vendor_id": "0x05ac",
+    "product_id": "0x024f",
+    "vendor_name": "Apple Inc.",
+    "product_name": "USB Keyboard",
+    "connected": true,
+    "is_storage": false,
+    "device_class": "0x03"
+  }
+]

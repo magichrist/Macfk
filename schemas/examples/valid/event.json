@@ -1,0 +1,21 @@
+{
+  "event_id": "evt-0001",
+  "timestamp": "2026-11-27T10:15:00Z",
+  "event_type": "process_exec",
+  "process_identity": {
+    "pid": 4217,
+    "start_time": "2026-11-27T10:14:55Z",
+    "name": "python3",
+    "path": "/usr/bin/python3",
+    "uid": 501
+  },
+  "user_identity": {
+    "uid": 501,
+    "username": "analyst"
+  },
+  "object_identity": {
+    "path": "/tmp/suspicious.bin"
+  },
+  "event_source": "Endpoint Security",
+  "raw_evidence_reference": null
+}

@@ -1,0 +1,8 @@
+COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+Safari      456   alice  12u  IPv4 0x23456      0t0   TCP 192.168.1.5:54322->17.253.144.10:443 (ESTABLISHED)
+Safari      456   alice  13u  IPv4 0x23457      0t0   TCP 192.168.1.5:54323->17.253.144.11:443 (ESTABLISHED)
+Safari      456   alice  14u  IPv4 0x23458      0t0   TCP 192.168.1.5:54324->17.253.144.12:443 (ESTABLISHED)
+Google      1234  alice  3u   IPv4 0x12345      0t0   TCP 192.168.1.5:54321->185.220.101.1:443 (ESTABLISHED)
+mDNSResponder  78  alice  4u  IPv4 0x34567      0t0   UDP *:5353
+mDNSResponder  78  alice  5u  IPv6 0x34568      0t0   UDP *:5353
+unknown_tool  4242 alice  9u   IPv4 0x45678      0t0   TCP *:54322 (LISTEN)

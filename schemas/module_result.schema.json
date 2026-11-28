@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://macsoc.dev/schemas/module_result.schema.json",
+  "title": "MacSOC ModuleResult",
+  "description": "Standard result returned by every module. A module that cannot inspect a protected resource returns PARTIAL with a collection_gap, never silent success with incomplete coverage.",
+  "type": "object",
+  "required": ["module_id", "module_version", "started_at", "completed_at", "status", "observations", "findings", "evidence", "warnings", "errors", "collection_gaps", "statistics"],
+  "properties": {
+    "module_id": {
+      "type": "string"
+    },
+    "module_version": {
+      "type": "string"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["SUCCESS", "PARTIAL", "FAILED", "SKIPPED", "UNSUPPORTED"]
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "$ref": "https://macsoc.dev/schemas/observation.schema.json"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "https://macsoc.dev/schemas/finding.schema.json"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "https://macsoc.dev/schemas/evidence.schema.json"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "collection_gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["resource", "reason"],
+        "properties": {
+          "resource": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "required_permission": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "statistics": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

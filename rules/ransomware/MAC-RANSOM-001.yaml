@@ -1,0 +1,34 @@
+id: MAC-RANSOM-001
+name: Anomalous per-process file modification rate
+version: 1
+severity: HIGH
+confidence: MEDIUM
+scope:
+  module: data_guard
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: process_file_activity_summary
+    - field: attributes.modifications_per_minute
+      operator: is_over
+      value: 60
+    - not:
+        field: attributes.process.authorized
+        operator: equals
+        value: true
+explanation: >
+  A process is modifying files faster than its established baseline and above
+  the absolute rate threshold. This is suspicious behavior consistent with
+  ransomware-like activity; it is a hypothesis, not confirmed ransomware.
+false_positive_notes:
+  - Backup, sync, and copy utilities legitimately modify many files quickly
+  - User-initiated bulk file operations can exceed the rate threshold
+recommended_actions:
+  - Inspect the process code signature, team ID, and execution path
+  - Correlate with file-rename and network activity before any response
+  - Treat the finding as an investigation lead, not proof of compromise
+references:
+  - https://developer.apple.com/documentation/coreservices/file_system_events
+tests:
+  - modules/data_guard/tests/fixtures/rules/ransom_rate_events.json

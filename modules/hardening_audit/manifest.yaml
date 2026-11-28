@@ -1,0 +1,26 @@
+id: hardening_audit
+name: HardeningAudit
+version: 1.0.0
+description: Evaluates macOS security configuration against a configurable compliance-style profile.
+platform:
+  os: macos
+  architectures: [arm64, x86_64]
+  minimum_macos: "13.0"
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 300
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: |
+    HardeningAudit only reads security configuration (csrutil, fdesetup, spctl,
+    firewall, update, launchd, dscl, profiles output). It never modifies the
+    system, installs profiles, or changes MDM state. Root makes more checks
+    available; missing checks are reported as collection gaps, never as secure.
+dependencies: []
+outputs:
+  - observation
+  - finding

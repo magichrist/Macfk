@@ -1,0 +1,58 @@
+{
+  "observation_id": "obs-persist-world-writable-1",
+  "module_id": "persistence_hunter",
+  "source": "launchd_plist",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "persistence_item",
+  "object_identifier": "/Library/LaunchAgents/com.example.writable.plist",
+  "attributes": {
+    "label": "com.example.writable",
+    "domain": "gui",
+    "source": "launchd_plist",
+    "source_path": "/Library/LaunchAgents/com.example.writable.plist",
+    "source_type": "launchd_plist",
+    "persistence": {
+      "configured": true,
+      "loaded": false,
+      "running": false,
+      "enabled": true,
+      "condition": false,
+      "duplicate_label": false
+    },
+    "executable": {
+      "path": "/Library/Application Support/com.example/agent",
+      "args": [],
+      "exists": true,
+      "sha256": "cafebabe"
+    },
+    "permissions": {
+      "uid": 501,
+      "gid": 20,
+      "owner": "alice",
+      "group": "staff",
+      "mode": "-rw-rw-rw-",
+      "octal": "0666",
+      "world_writable": true,
+      "owned_by_root": false,
+      "size": 901
+    },
+    "code_signing": {
+      "signed": true,
+      "status": "signed",
+      "signer": "developer_id",
+      "team_id": "ABCD1234",
+      "signing_identifier": "com.example.agent",
+      "notarized": true,
+      "authorities": ["Developer ID Application: Example (ABCD1234)"],
+      "error": null
+    },
+    "launchd": {
+      "run_at_load": false,
+      "keep_alive": true,
+      "on_demand": false,
+      "limit_load_to_session_type": "Aqua",
+      "start_interval": null
+    }
+  },
+  "evidence_reference": "persistence_hunter:launchd_plist:/Library/LaunchAgents/com.example.writable.plist"
+}

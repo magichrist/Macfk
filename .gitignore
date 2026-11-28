@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Swift / SwiftPM / Xcode
+.build/
+.swiftpm/
+DerivedData/
+*.xcuserdatad/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+
+# Local runtime data (SQLite databases, collected evidence, logs)
+evidence_store/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+# Synthetic test fixtures are source data, not runtime logs — keep them tracked.
+!modules/**/tests/fixtures/**/*.log
+
+# Project documentation (spec, ADRs, architecture, plans, progress) is
+# version-controlled: docs/First.md is the source of truth and docs/plans/
+# holds the execution plans and progress records. Native engineering notes
+# under native/docs/ and native/endpoint_security/docs/ are tracked too.
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes

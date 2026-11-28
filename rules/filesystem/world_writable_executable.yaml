@@ -1,0 +1,33 @@
+id: MAC-FILE-WORLD-WRITABLE-EXECUTABLE-001
+name: World-writable executable
+version: 1
+severity: high
+confidence: medium
+scope:
+  module: file_hunter
+conditions:
+  all:
+    - field: attributes.file_type
+      operator: in
+      value:
+        - macho_32
+        - macho_64
+        - universal
+        - script
+    - field: attributes.permission_issues
+      operator: contains
+      value: world_writable
+explanation: >
+  An executable is world-writable, meaning any local user can modify or replace
+  it. This is a common persistence and privilege-escalation vector, especially
+  in shared or writable directories.
+false_positive_notes:
+  - Deliberately world-writable developer tooling (e.g. shared build outputs)
+  - Writable script caches that are regenerated on every run
+recommended_actions:
+  - Review the file's ownership and tighten permissions if ownership allows
+  - Verify the file's integrity against its source or signature
+  - Correlate with modification events and process execution
+references: []
+tests:
+  - modules/file_hunter/tests/fixtures/world_writable_executable_observation.json

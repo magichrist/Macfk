@@ -1,0 +1,13 @@
+DNS configuration
+
+resolver #1
+  nameserver[0] : 192.168.1.1
+  nameserver[1] : 8.8.8.8
+  if_index : 5
+  flags    : request A records
+  reach    : 0x00030002 (Reachable,Directly Reachable Address)
+  search domain[0] : home.arpa
+  search domain[1] : example.com
+
+resolver #2
+  nameserver[0] : 2001:db8::1

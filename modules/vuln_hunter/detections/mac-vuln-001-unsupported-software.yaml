@@ -1,0 +1,25 @@
+id: MAC-VULN-001
+name: Unsupported software detected
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: vuln_hunter
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: application
+    - field: attributes.supported
+      operator: equals
+      value: false
+explanation: "An installed application is marked unsupported (end-of-life or no vendor support for this build). Unsupported software may not receive security updates."
+false_positive_notes:
+  - "Supported flag comes from inventory data; verify the vendor's support policy."
+  - "Apple components may be unsupported on older OS builds yet still receive security updates."
+recommended_actions:
+  - "Confirm vendor support status for the application and build."
+  - "Update to a supported version or isolate the host."
+references:
+  - "First.md §3 Module 13 — VulnHunter"
+tests: []

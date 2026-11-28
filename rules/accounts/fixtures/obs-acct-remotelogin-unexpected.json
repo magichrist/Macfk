@@ -1,0 +1,15 @@
+{
+  "observation_id": "obs-acct-rl-1",
+  "module_id": "account_hunter",
+  "source": "systemsetup",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "remote_login",
+  "object_identifier": "remote_login",
+  "attributes": {
+    "remote_login": {
+      "enabled": true,
+      "expected": false
+    }
+  },
+  "evidence_reference": null
+}

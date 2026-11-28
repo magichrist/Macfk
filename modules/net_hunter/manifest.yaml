@@ -1,0 +1,32 @@
+id: net_hunter
+name: NetHunter
+version: 1.0.0
+description: >
+  Investigates network connections and communication: TCP/UDP socket
+  enumeration with connection-to-process attribution, listening ports, local
+  and remote addresses, plus DNS resolver, routing table, network interface,
+  proxy, VPN and firewall configuration.
+platform:
+  os: macos
+  architectures: [arm64, x86_64]
+  minimum_macos: 13.0
+execution:
+  mode: snapshot
+  read_only: true
+  timeout: 300
+permissions:
+  root: optional
+  full_disk_access: optional
+  tcc: []
+  entitlements: []
+  notes: |
+    NetHunter is read-only and performs no packet capture. Root or Full Disk
+    Access may be needed for some protected sockets and firewall state; when
+    unavailable the module reports a collection gap instead of pretending the
+    system is fully audited. Socket enumeration is a snapshot, not continuous
+    network surveillance.
+dependencies: []
+outputs:
+  - observation
+  - finding
+  - evidence_reference

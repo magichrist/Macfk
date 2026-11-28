@@ -1,0 +1,33 @@
+id: MAC-ACCT-001
+name: Unexpected administrator account
+version: 1
+severity: medium
+confidence: medium
+scope:
+  module: account_hunter
+conditions:
+  all:
+    - field: account.is_admin
+      operator: equals
+      value: true
+    - field: account.is_expected
+      operator: equals
+      value: false
+    - field: account.username
+      operator: not_equals
+      value: root
+explanation: >
+  An administrator account is present that is not on the expected
+  administrator list. Unexpected administrator accounts are a primary
+  persistence and lateral-movement vector for attackers.
+false_positive_notes:
+  - Legitimate secondary administrator accounts created by IT
+  - Add known administrators to the expected list in the module configuration
+recommended_actions:
+  - Verify the account origin and whether it is still needed
+  - Inspect the account creation time and login history
+  - Correlate with privilege-change and authentication evidence
+references:
+  - https://example.com/docs/account-unexpected-admin
+tests:
+  - fixtures/obs-acct-unexpected-admin.json

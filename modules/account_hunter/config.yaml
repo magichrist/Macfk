@@ -1,0 +1,23 @@
+# AccountHunter configuration (editable by the analyst).
+# These are defaults; the workbench may override them per run.
+
+collection:
+  sources:
+    - users
+    - admin_group
+    - ssh
+    - remote_login
+    - logins
+    - sudo
+    - sessions
+    - failed_logins
+  timeout_seconds: 30
+
+detection:
+  enabled: true
+  expected_administrators:
+    - root
+  expected_ssh_keys: []
+  expected_remote_login: false
+  recent_account_days: 30
+  failed_login_threshold: 5

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://macsoc.dev/schemas/ioc.schema.json",
+  "title": "MacSOC Indicator of Compromise (IOC)",
+  "description": "A threat indicator. External lookups are opt-in and hash-only by default.",
+  "type": "object",
+  "required": ["ioc_id", "indicator_type", "indicator_value", "source", "confidence", "first_seen"],
+  "properties": {
+    "ioc_id": {
+      "type": "string"
+    },
+    "indicator_type": {
+      "type": "string",
+      "enum": ["sha256", "sha1", "md5", "ipv4", "ipv6", "domain", "url", "email", "file_path", "certificate_hash", "mutex", "registry_key"]
+    },
+    "indicator_value": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "description": "Indicator source, e.g. local, virus_total, nvd"
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["LOW", "MEDIUM", "HIGH"]
+    },
+    "first_seen": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_seen": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "expiration": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "When the indicator expires"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}
