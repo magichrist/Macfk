@@ -1,7 +1,8 @@
-"""Tests for T-02-07: Reports screen.
+"""Tests for the Reports widget (report types + export delegation).
 
-List and generate report types from First.md §4.7; export delegates to the
-reporting engine.
+Reports is no longer a top-level numbered area (reachable via the command
+palette), but the widget remains functional and is exercised here by mounting it
+into the shell's main region.
 """
 
 from __future__ import annotations
@@ -9,12 +10,19 @@ from __future__ import annotations
 from apps.workbench.screens.reports import ReportsScreen
 
 
+async def _mount(app, pilot, widget):
+    app.query_one("#main").mount(widget)
+    await pilot.pause()
+    return widget
+
+
 def test_reports_lists_all_report_types(app, fake_core):
     async def run():
         async with app.run_test() as pilot:
-            screen = ReportsScreen()
-            app.push_screen(screen)
+            app.show_area("overview")
             await pilot.pause()
+            screen = ReportsScreen()
+            await _mount(app, pilot, screen)
             types = fake_core.report_types()
             expected = {
                 "module",
@@ -29,8 +37,7 @@ def test_reports_lists_all_report_types(app, fake_core):
             assert set(types) == expected
             status_text = str(screen._status.render())
             assert "8" in status_text  # eight report types
-            app.pop_screen()
-            await pilot.pause()
+            screen.remove()
 
     import asyncio
 
@@ -40,9 +47,10 @@ def test_reports_lists_all_report_types(app, fake_core):
 def test_generate_delegates_to_reporting_engine(app, fake_core):
     async def run():
         async with app.run_test() as pilot:
-            screen = ReportsScreen()
-            app.push_screen(screen)
+            app.show_area("overview")
             await pilot.pause()
+            screen = ReportsScreen()
+            await _mount(app, pilot, screen)
             screen._type.value = "system_posture"
             screen._title.value = "My Posture Report"
             screen.generate_report()
@@ -51,8 +59,7 @@ def test_generate_delegates_to_reporting_engine(app, fake_core):
                 "system_posture",
                 "My Posture Report",
             ) in fake_core.build_report_calls
-            app.pop_screen()
-            await pilot.pause()
+            screen.remove()
 
     import asyncio
 

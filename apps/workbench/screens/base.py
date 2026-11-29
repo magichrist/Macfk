@@ -1,53 +1,67 @@
-"""Base screen and shared helpers for workbench screens.
+"""Base class for the six workbench areas.
 
-Screens access shared state through ``self.app.state`` (an :class:`AppState`)
-and navigate via ``self.app.switch_screen("name")``. Every screen composes a
-header, its own content, and a footer so the app is keyboard-navigable from any
-view.
+Each area is a :class:`~textual.widget.Widget` that is mounted into the
+persistent shell's main content region (it is *not* a standalone
+:class:`~textual.screen.Screen`). Areas read from and write to
+``self.app.state``, including the shared :class:`InvestigationContext`.
+
+Subclasses implement :meth:`content` and may override :meth:`table`,
+:meth:`search_input` and :meth:`primary_focus_target` so the shell can drive
+keyboard navigation and cursor movement.
 """
 
 from __future__ import annotations
 
 from textual.app import ComposeResult
-from textual.screen import Screen
+from textual.widget import Widget
 from textual.widgets import Static
 
-from ..widgets.common import EmptyState, FooterBar, HeaderBar
+from ..widgets.common import EmptyState
 
 
-class BaseScreen(Screen):
-    """Base class: header + content + footer, plus navigation helpers."""
+class BaseScreen(Widget):
+    """Base area widget: a section title plus view-specific content."""
 
-    # Subclasses set this to the view name reported in the footer.
     view_name: str = "view"
 
     def compose(self) -> ComposeResult:
-        yield HeaderBar(self.app.state)
+        yield Static(self.view_name.title(), classes="section-title")
         yield from self.content()
-        yield FooterBar(self.app.state)
 
     def content(self) -> ComposeResult:
         """Subclasses override to yield their view-specific widgets."""
-        yield Static(f"{self.view_name} content not implemented", id="empty-state")
+        yield Static("Area not implemented", id="empty-state")
 
-    # ------------------------------------------------------------------ navigation
-    def switch_view(self, name: str) -> None:
-        """Switch to a named workbench screen."""
-        self.app.switch_screen(name)
+    # ------------------------------------------------------------------ navigation hooks used by the shell
+    def table(self):
+        """Return the primary DataTable (if any) for cursor movement."""
+        return None
 
-    def push_detail(self, screen: Screen) -> None:
-        """Push a detail screen on top of the current one (Esc to return)."""
-        self.app.push_screen(screen)
+    def search_input(self):
+        """Return the search Input (if any) for ``/`` and ``f``."""
+        return None
 
-    def refresh_footer(self) -> None:
-        """Ask the footer bar to re-render its status line."""
-        try:
-            footer = self.query_one(FooterBar)
-            footer._refresh()
-        except Exception:
-            pass
+    def primary_focus_target(self):
+        """Return the widget to focus when this area is shown."""
+        return None
 
-    def show_empty(self, empty: EmptyState, message: str) -> None:
+    # ------------------------------------------------------------------ public API (mirrors the old screen contract)
+    def refresh_view(self) -> None:
+        """Re-render from current state (called by the shell on show / refresh)."""
+
+    def open_selected(self) -> None:
+        """Open the selected item's detail (write into the investigation context)."""
+
+    def apply_filters(self) -> None:
+        """Apply current filter controls to the view."""
+
+    def clear_filters(self) -> None:
+        """Clear all filters and re-render."""
+
+    def cycle_sort(self) -> None:
+        """Cycle the sort field."""
+
+    def show_empty(self, empty: EmptyState, message: str | None = None) -> None:
         empty.show(message)
 
     def hide_empty(self, empty: EmptyState) -> None:

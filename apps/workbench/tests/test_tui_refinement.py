@@ -1,4 +1,4 @@
-"""Pilot tests for the TUI-Maker refinement of the MacSOC workbench.
+"""Pilot tests for the TUI palette, App-owned CSS, and focus model.
 
 Covers the palette variables (no blue), App-owned CSS, focus model, and the
 no-color-only severity encoding. These test the implementation, not plan docs.
@@ -7,6 +7,8 @@ no-color-only severity encoding. These test the implementation, not plan docs.
 from __future__ import annotations
 
 import asyncio
+
+from textual.coordinate import Coordinate
 
 from apps.workbench.app import MacSOCApp
 from apps.workbench.design import (
@@ -32,7 +34,7 @@ def test_no_blue_theme_variables(app: MacSOCApp) -> None:
     for key in ("primary", "accent", "background", "surface", "border"):
         assert variables[key].lower() not in blue_hexes, (key, variables[key])
     assert variables["primary"] == AMBER
-    assert variables["accent"] == PHOSPHOR
+    assert variables["accent"] == AMBER
     assert variables["background"] == DEEP_PANEL_BG
 
 
@@ -42,8 +44,6 @@ def test_css_lives_on_app_not_css_path(app: MacSOCApp) -> None:
     assert GUMMY_PINK in MacSOCApp.CSS
     assert GUMMY_LIGHT_PINK in MacSOCApp.CSS
     assert DEEP_PANEL_BG in MacSOCApp.CSS
-    # MacSOCApp must not set its own CSS_PATH (Textual's base class defines an
-    # empty default, so check the class __dict__, not hasattr).
     assert "CSS_PATH" not in MacSOCApp.__dict__
 
 
@@ -55,8 +55,8 @@ def test_focus_starts_on_table_not_search(app: MacSOCApp) -> None:
             await _settled(pilot)
             focused = app.focused
             assert focused is not None
-            table_ids_no_hash = {tid.lstrip("#") for tid in MacSOCApp.TABLE_IDS}
-            assert focused.id in table_ids_no_hash, focused.id
+            # The Overview area focuses its primary table on mount.
+            assert focused.id in ("overview-findings", "overview-modules"), focused.id
             # `/` moves focus to a search field if the screen has one; Overview
             # has no search field, so it notifies instead of crashing.
             await pilot.press("/")
@@ -73,15 +73,25 @@ def test_severity_badges_have_icons(app: MacSOCApp) -> None:
 
 
 def test_view_switching_preserves_focus_model(app: MacSOCApp) -> None:
-    """Switching views keeps 1-7 navigation and the focus helpers work."""
+    """Switching views via the ``g`` sequence works and the focus helper works."""
 
     async def run() -> None:
         async with app.run_test() as pilot:
             await _settled(pilot)
-            await pilot.press("2")  # tools
+            await pilot.press("g")
+            await pilot.press("T")  # tools
             await _settled(pilot)
             app.action_focus_explorer()
             await _settled(pilot)
             assert app.focused is not None
 
     asyncio.run(run())
+
+
+__all__ = [
+    "test_css_lives_on_app_not_css_path",
+    "test_focus_starts_on_table_not_search",
+    "test_no_blue_theme_variables",
+    "test_severity_badges_have_icons",
+    "test_view_switching_preserves_focus_model",
+]

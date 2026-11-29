@@ -5,6 +5,13 @@ UI's transient state (current view, active filters, selection, in-flight run
 progress). Screens read from and write to this object via ``self.app.state``,
 which keeps the business logic separable from the Textual widget tree and easy
 to test with synthetic view models.
+
+The :class:`InvestigationContext` (``self.investigation``) is the canonical
+place for the currently selected entity and its related entities; it persists
+as the analyst navigates between the six workbench areas. The legacy per-screen
+selection fields (``selected_finding_id``, ``selected_evidence_id``,
+``selected_module_id``) are retained for backwards compatibility but are
+superseded by the investigation context.
 """
 
 from __future__ import annotations
@@ -15,6 +22,7 @@ from typing import Any
 from core.contracts.enums import Severity
 
 from ..api.protocol import CoreAPI, ModuleDescriptorView
+from .investigation import InvestigationContext, add_breadcrumb, clear_context
 
 # Severities treated as "high priority" for the overview screen.
 HIGH_PRIORITY_SEVERITIES = {Severity.HIGH.value, Severity.CRITICAL.value}
@@ -44,6 +52,9 @@ class AppState:
     # ------------------------------------------------------------------ navigation
     current_view: str = "overview"
 
+    # ------------------------------------------------------------------ investigation context (the heart of the workbench)
+    investigation: InvestigationContext = field(default_factory=InvestigationContext)
+
     # ------------------------------------------------------------------ run history
     runs: list[dict[str, Any]] = field(default_factory=list)
 
@@ -61,6 +72,7 @@ class AppState:
     time_to: str | None = None
 
     # ------------------------------------------------------------------ selection
+    # Kept for backwards compatibility; superseded by ``investigation``.
     selected_finding_id: str | None = None
     selected_evidence_id: str | None = None
     selected_module_id: str | None = None
@@ -116,6 +128,61 @@ class AppState:
     def total_module_count(self) -> int:
         return len(self.modules())
 
+    def open_findings_count(self) -> int:
+        """Count of findings not yet resolved/suppressed/false positive."""
+        closed = {"resolved", "suppressed", "false_positive"}
+        return sum(
+            1
+            for f in self.core.list_findings()
+            if getattr(f, "status", "new") not in closed
+        )
+
+    # ------------------------------------------------------------------ investigation context API
+    def set_investigation(
+        self,
+        *,
+        entity_type: str,
+        entity_id: str,
+        entity_name: str | None = None,
+        entity_data: dict | None = None,
+        breadcrumb: list | None = None,
+    ) -> InvestigationContext:
+        """Select an entity as the subject of the current investigation."""
+        from .investigation import set_context
+
+        return set_context(
+            self.investigation,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            entity_name=entity_name,
+            entity_data=entity_data,
+            breadcrumb=breadcrumb,
+        )
+
+    def clear_investigation(self) -> None:
+        """Clear the investigation context and any breadcrumb."""
+        clear_context(self.investigation)
+        self.selected_finding_id = None
+        self.selected_evidence_id = None
+        self.selected_module_id = None
+
+    def add_breadcrumb(self, entry: dict[str, Any]) -> None:
+        """Append an entity step to the investigation breadcrumb path."""
+        add_breadcrumb(self.investigation, entry)
+
+    def push_entity(self, entry: dict[str, Any]) -> None:
+        """Push the current entity onto the breadcrumb and select a new one."""
+        from .investigation import push_entity
+
+        push_entity(self.investigation, entry)
+
+    def pop_entity(self) -> bool:
+        """Pop the last breadcrumb step and re-select it as the active entity."""
+        from .investigation import pop_entity
+
+        return pop_entity(self.investigation)
+
+    # ------------------------------------------------------------------ filters
     def clear_filters(self) -> None:
         self.search = ""
         self.sort_field = ""
@@ -152,6 +219,7 @@ class AppState:
 
     def snapshot_for_testing(self) -> dict[str, Any]:
         """Return a JSON-serializable snapshot (test helper, not production use)."""
+        investigation = self.investigation
         return {
             "current_view": self.current_view,
             "search": self.search,
@@ -161,9 +229,31 @@ class AppState:
             "finding_count": len(self.findings()),
             "evidence_count": len(self.evidence_list()),
             "timeline_count": len(self.timeline()),
+            "open_findings_count": self.open_findings_count(),
             "launch_busy": self.launch_busy,
             "launch_error": self.launch_error,
+            "investigation_active": investigation.active,
+            "investigation_entity_type": investigation.entity_type,
+            "investigation_entity_id": investigation.entity_id,
+            "breadcrumb_length": len(investigation.breadcrumb),
+            **{
+                f"related_{key}": count
+                for key, count in {
+                    "files": len(investigation.related_files),
+                    "network": len(investigation.related_network),
+                    "persistence": len(investigation.related_persistence),
+                    "users": len(investigation.related_users),
+                    "events": len(investigation.related_events),
+                    "findings": len(investigation.related_findings),
+                    "evidence": len(investigation.evidence_references),
+                }.items()
+            },
         }
 
 
-__all__ = ["HIGH_PRIORITY_SEVERITIES", "AppState", "RunProgress"]
+__all__ = [
+    "HIGH_PRIORITY_SEVERITIES",
+    "AppState",
+    "InvestigationContext",
+    "RunProgress",
+]

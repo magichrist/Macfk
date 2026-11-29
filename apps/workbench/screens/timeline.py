@@ -1,8 +1,7 @@
-"""Timeline screen (First.md §10.5, T-02-05).
+"""Timeline area — correlated events in chronological order.
 
-Chronological correlated events with time / source / process / user filters,
-related-event navigation, and export. Filters compose; an empty result is
-explained rather than left blank.
+Filters: source, process, user, time range, search. Read-only; use Evidence to
+inspect an artifact.
 """
 
 from __future__ import annotations
@@ -11,9 +10,8 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, VerticalScroll
 from textual.widgets import Button, DataTable, Input, Static
 
-from ..api.protocol import CoreAPI
-from ..screens.base import BaseScreen
 from ..widgets.common import EmptyState
+from .base import BaseScreen
 
 
 class TimelineScreen(BaseScreen):
@@ -21,9 +19,8 @@ class TimelineScreen(BaseScreen):
 
     view_name = "timeline"
 
-    def __init__(self, core: CoreAPI | None = None) -> None:
+    def __init__(self) -> None:
         super().__init__()
-        self._core = core
         self._source = Input(placeholder="Filter by source…", id="timeline-source")
         self._process = Input(placeholder="Filter by process…", id="timeline-process")
         self._user = Input(placeholder="Filter by user…", id="timeline-user")
@@ -33,9 +30,8 @@ class TimelineScreen(BaseScreen):
         self._empty = EmptyState("No timeline events match the current filters.")
         self._count = Static(id="timeline-count")
 
-    def compose(self) -> ComposeResult:
+    def content(self) -> ComposeResult:
         with VerticalScroll(id="timeline-body"):
-            yield Static("Timeline", classes="section-title")
             yield Static(
                 "Correlated events in chronological order. Compose time, source, process, and user filters.",
                 classes="hint",
@@ -62,10 +58,18 @@ class TimelineScreen(BaseScreen):
         )
         self.refresh_view()
 
-    # ------------------------------------------------------------------ public API
+    def primary_focus_target(self):
+        return self._table
+
+    def table(self):
+        return self._table
+
+    def search_input(self):
+        return None
+
     def refresh_view(self) -> None:
-        core = self._core or self.app.state.core
         state = self.app.state
+        core = state.core
         state.source_filter = self._source.value or None
         state.process_filter = self._process.value or None
         state.user_filter = self._user.value or None
@@ -96,6 +100,12 @@ class TimelineScreen(BaseScreen):
         self._empty.display = not has_rows
         self._count.update(f"{len(entries)} event(s)")
 
+    def open_selected(self) -> None:
+        self.notify(
+            "Timeline entries are read-only; use Evidence to inspect an artifact.",
+            timeout=2,
+        )
+
     def apply_filters(self) -> None:
         self.refresh_view()
 
@@ -110,24 +120,10 @@ class TimelineScreen(BaseScreen):
     def cycle_sort(self) -> None:
         self.refresh_view()
 
-    def open_selected(self) -> None:
-        self.notify(
-            "Timeline entries are read-only; use Evidence to inspect an artifact.",
-            timeout=2,
-        )
-
-    def on_input_changed(self, event: Input.Changed) -> None:
-        self.apply_filters()
-
-    def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "export-btn":
-            self._export_csv()
-
     def _export_csv(self) -> None:
         from core.reporting.engine import ReportEngine
 
-        core = self._core or self.app.state.core
-        entries = core.list_timeline(
+        entries = self.app.state.core.list_timeline(
             source=self.app.state.source_filter,
             process=self.app.state.process_filter,
             user=self.app.state.user_filter,
@@ -153,6 +149,9 @@ class TimelineScreen(BaseScreen):
             f"Exported {len(entries)} timeline events (CSV, {len(csv_bytes)} bytes).",
             timeout=2,
         )
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        self.apply_filters()
 
 
 __all__ = ["TimelineScreen"]

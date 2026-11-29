@@ -1,24 +1,44 @@
-"""MacSOC workbench Textual application (agent-02 — Workbench UI).
+"""MacSOC workbench Textual application — persistent shell redesign.
 
-The app owns the widget tree, global keybindings, screen navigation and all
-styling. Per the TUI-Maker contract, **all CSS lives in ``MacSOCApp.CSS``**
-(widget-level ``CSS`` is ignored by Textual) and the blue theme variables are
-overridden with the MacSOC 'Female Cyber Space' palette.
+The app owns the widget tree, global keybindings, shell layout and all styling.
+Per the TUI-Maker contract, **all CSS lives in ``MacSOCApp.CSS``**.
 
-The app holds an :class:`AppState` wrapping a :class:`CoreAPI`; all screens read
-state through ``self.app.state``. It performs no security collection logic.
+The shell is persistent: header, left-rail workspace navigation, main content
+region, contextual detail panel and footer are composed once. Switching between
+the six areas (Overview, Investigations, Findings, Timeline, Evidence, Tools)
+swaps the area widget inside the main region — no ``push_screen`` / pop per
+area, so focus, scroll position and the investigation context survive area
+changes.
+
+All screens read state through ``self.app.state`` and write the investigation
+context via ``self.app.state.investigation``.
 """
 
 from __future__ import annotations
 
 from textual.app import App, ComposeResult
-from textual.widgets import Footer, Header
+from textual.coordinate import Coordinate
+from textual.containers import Horizontal, VerticalScroll
+from textual.widget import Widget
+from textual.widgets import DataTable, Static
+
+# DataTable binds Enter to "select_cursor" (cell selection) which shadows the
+# workbench's "Enter -> open detail" app binding. Override it so Enter always
+# opens the selected item's detail on every workbench table.
+_orig_select_cursor = DataTable.action_select_cursor
+
+
+def _workbench_select_cursor(self) -> None:  # type: ignore[no-redef]
+    _orig_select_cursor(self)
+    self.app.action_open_selected()
+
+
+DataTable.action_select_cursor = _workbench_select_cursor
 
 from .design import (
     AMBER,
     DARK_PANEL_BG,
     DEEP_PANEL_BG,
-    FEMME_PINK,
     GUMMY_LIGHT_PINK,
     GUMMY_PINK,
     GUMMY_RED,
@@ -29,22 +49,20 @@ from .design import (
     TEXT_PRIMARY,
     YELLOW,
 )
-from .keybindings import GLOBAL_BINDINGS
+from .keybindings import GLOBAL_BINDINGS, GOTO_TARGETS
 from .screens.evidence import EvidenceScreen
 from .screens.findings import FindingsScreen
-
-# Imported for registration in SCREENS (kept explicit so every screen is
-# accounted for in one place).
+from .screens.investigations import InvestigationsScreen
 from .screens.overview import OverviewScreen
-from .screens.reports import ReportsScreen
-from .screens.settings import SettingsScreen
 from .screens.timeline import TimelineScreen
 from .screens.tools import ToolsScreen
 from .state.app_state import AppState
+from .widgets.common import FooterBar, HeaderBar
+from .widgets.left_rail import AREAS, DetailPanel, LeftRail
 
 
 class MacSOCApp(App):
-    """Keyboard-driven security workbench application."""
+    """Keyboard-driven security workbench application (persistent shell)."""
 
     # All styling in App.CSS (TUI-Maker rule §3) so palette constants interpolate.
     CSS = f"""
@@ -53,59 +71,34 @@ class MacSOCApp(App):
         background: {DEEP_PANEL_BG};
         color: {TEXT_PRIMARY};
     }}
-    #app-container {{ layout: vertical; height: 1fr; }}
-    Header {{
-        background: {DARK_PANEL_BG};
-        color: {TEXT_PRIMARY};
-        border-bottom: solid {GUMMY_PINK};
+    #shell-body {{
+        layout: horizontal;
+        height: 1fr;
     }}
-    Footer {{
+    #left-rail {{
+        width: 24;
         background: {DARK_PANEL_BG};
-        color: {TEXT_MUTED};
-        border-top: solid {GUMMY_PINK};
+        border-right: solid {GUMMY_PINK};
     }}
-    #header {{
-        height: 3;
+    #main {{
+        width: 1fr;
+        height: 1fr;
+        padding: 1 1;
+        background: {DEEP_PANEL_BG};
+    }}
+    #detail-panel {{
+        width: 34;
         background: {DARK_PANEL_BG};
-        color: {TEXT_PRIMARY};
-        content-align: left middle;
-        padding: 0 1;
-        text-style: bold;
-        border-bottom: solid {GUMMY_PINK};
-    }}
-    #title {{ text-style: bold; color: {PHOSPHOR}; }}
-    #subtitle {{ color: {GUMMY_LIGHT_PINK}; text-style: italic; }}
-    #view-tabs {{
-        height: 3;
-        background: {DARK_PANEL_BG};
-        color: {TEXT_PRIMARY};
-        border-bottom: solid {GUMMY_PINK};
-    }}
-    .section-title {{
-        color: {PHOSPHOR};
-        background: {SELECTED_BG};
-        text-style: bold;
-        padding: 0 1;
-    }}
-    .hint {{ color: {GUMMY_LIGHT_PINK}; }}
-    #main {{ height: 1fr; padding: 1 1; background: {DEEP_PANEL_BG}; }}
-    #footer {{
-        height: 3;
-        background: {DARK_PANEL_BG};
-        color: {TEXT_MUTED};
-        content-align: left middle;
-        padding: 0 1;
-        border-top: solid {GUMMY_PINK};
-    }}
-    #help-overlay {{
-        layer: above;
-        align: center middle;
-        width: 80;
-        height: 24;
-        background: {DARK_PANEL_BG};
-        border: thick {GUMMY_PINK};
+        border-left: solid {GUMMY_PINK};
         padding: 1 2;
-        color: {TEXT_PRIMARY};
+    }}
+    #app-footer {{
+        height: 3;
+        background: {DARK_PANEL_BG};
+        color: {TEXT_MUTED};
+        border-top: solid {GUMMY_PINK};
+        content-align: left middle;
+        padding: 0 1;
     }}
     DataTable {{
         background: {DEEP_PANEL_BG};
@@ -114,7 +107,9 @@ class MacSOCApp(App):
         scrollbar-background: {DARK_PANEL_BG};
         scrollbar-color: {AMBER};
     }}
-    DataTable:focus {{ border: tall {AMBER}; }}
+    DataTable:focus {{
+        border: tall {AMBER};
+    }}
     DataTable > .datatable--cursor {{
         background: {SELECTED_BG};
         color: {YELLOW};
@@ -130,7 +125,7 @@ class MacSOCApp(App):
         border: solid {GUMMY_PINK};
     }}
     Input:focus, Select:focus, Button:focus {{ border: tall {AMBER}; }}
-    Button:hover {{ background: {FEMME_PINK}; color: {DEEP_PANEL_BG}; }}
+    Button:hover {{ background: {GUMMY_PINK}; color: {DEEP_PANEL_BG}; }}
     .focused {{ border: tall {AMBER}; background: {DARK_PANEL_BG}; }}
     Button:focus,
     Input:focus,
@@ -140,14 +135,17 @@ class MacSOCApp(App):
         border: tall {AMBER};
         background: {DARK_PANEL_BG};
     }}
-    #detail-panel {{
-        background: {DARK_PANEL_BG};
-        border: solid {GUMMY_PINK};
-        padding: 1 2;
-        height: 1fr;
-        width: 1fr;
+    .section-title {{
+        color: {PHOSPHOR};
+        text-style: bold;
+        padding: 0 0 1 0;
     }}
-    /* Severity badges: icon + text, colour supplementary only. */
+    .hint {{ color: {GUMMY_LIGHT_PINK}; }}
+    #empty-state {{
+        color: {TEXT_MUTED};
+        text-style: italic;
+        padding: 1 2;
+    }}
     .severity-badge {{
         padding: 0 1;
         text-style: bold;
@@ -159,56 +157,7 @@ class MacSOCApp(App):
     .severity-badge.medium {{ background: {AMBER}; color: {DEEP_PANEL_BG}; }}
     .severity-badge.low {{ background: {SELECTED_BG}; color: {YELLOW}; }}
     .severity-badge.info {{ background: {DARK_PANEL_BG}; color: {PHOSPHOR}; }}
-    .running-row {{ background: {DARK_PANEL_BG}; }}
-    .running-row .spinner {{ color: {AMBER}; }}
-    .opt-in-toggle {{ color: {AMBER}; text-style: bold; }}
-    .setting-row {{ height: 3; padding: 0 1; }}
-    .setting-row:focus {{ background: {DARK_PANEL_BG}; border: tall {AMBER}; }}
-    #empty-state {{
-        align: center middle;
-        color: {TEXT_MUTED};
-        text-style: italic;
-    }}
     """
-
-    # Named screens installed at startup. switch_screen(name) shows one.
-    SCREENS = {
-        "overview": OverviewScreen,
-        "tools": ToolsScreen,
-        "findings": FindingsScreen,
-        "timeline": TimelineScreen,
-        "evidence": EvidenceScreen,
-        "reports": ReportsScreen,
-        "settings": SettingsScreen,
-    }
-
-    BINDINGS = list(GLOBAL_BINDINGS)
-
-    # TUI-Maker focus model: focus the primary explorer on startup, NOT search.
-    # NOTE: AUTO_FOCUS cannot target a screen-specific id in a multi-screen app
-    # (it resolves before the screen is mounted), so on_mount schedules it.
-
-    # Per-screen focus targets, queried by id so screens stay simple widgets.
-    SEARCH_IDS = (
-        "#findings-search",
-        "#tools-search",
-        "#timeline-source",
-        "#evidence-source",
-        "#reports-title",
-    )
-    TABLE_IDS = (
-        "#overview-findings",
-        "#overview-modules",
-        "#tools-table",
-        "#findings-table",
-        "#timeline-table",
-        "#evidence-table",
-        "#settings-permissions",
-    )
-
-    def __init__(self, state: AppState) -> None:
-        super().__init__()
-        self.state = state
 
     def get_css_variables(self) -> dict[str, str]:
         """Override Textual's blue theme with the MacSOC palette (no blue)."""
@@ -217,7 +166,7 @@ class MacSOCApp(App):
             {
                 "primary": AMBER,
                 "secondary": "#ff5fa2",
-                "accent": PHOSPHOR,
+                "accent": AMBER,
                 "warning": YELLOW,
                 "error": GUMMY_RED,
                 "success": PHOSPHOR,
@@ -225,6 +174,7 @@ class MacSOCApp(App):
                 "surface": DARK_PANEL_BG,
                 "panel": DARK_PANEL_BG,
                 "border": AMBER,
+                "selected": SELECTED_BG,
                 "border-blurred": "#4a3a20",
                 "block-cursor-background": SELECTED_BG,
                 "block-cursor-foreground": YELLOW,
@@ -236,58 +186,311 @@ class MacSOCApp(App):
                 "text-accent": YELLOW,
                 "text-primary": TEXT_PRIMARY,
                 "text-secondary": TEXT_MUTED,
+                "text-muted": TEXT_MUTED,
             }
         )
         return variables
 
+    # Named areas mounted into the persistent shell's main region.
+    SCREENS = {
+        "overview": OverviewScreen,
+        "investigations": InvestigationsScreen,
+        "findings": FindingsScreen,
+        "timeline": TimelineScreen,
+        "evidence": EvidenceScreen,
+        "tools": ToolsScreen,
+    }
+
+    BINDINGS = list(GLOBAL_BINDINGS)
+
+    def __init__(self, state: AppState) -> None:
+        super().__init__()
+        self.state = state
+        self._goto_pending: bool = False
+
     # ------------------------------------------------------------------ lifecycle
     def compose(self) -> ComposeResult:
-        yield Header()
-        yield Footer()
+        yield HeaderBar(self.state, id="app-header")
+        with Horizontal(id="shell-body"):
+            yield LeftRail(self.state, id="left-rail")
+            yield VerticalScroll(id="main")
+            yield DetailPanel(self.state, id="detail-panel")
+        yield FooterBar(self.state, id="app-footer")
 
     def on_mount(self) -> None:
-        # Open on the Tools catalog so the module list is visible immediately
-        # instead of hiding it behind the Overview dashboard (press 1-7 to
-        # switch views; the Overview still shows posture/counts).
-        self.state.current_view = "tools"
-        # push_screen (not switch_screen) because Textual boots with a default
-        # screen that carries no result callback; switch_screen would pop it
-        # and raise. push_screen leaves the default screen beneath.
-        self.push_screen("tools")
+        self.state.current_view = "overview"
+        self.show_area("overview")
         self.title = "MacSOC Workbench"
-        # Focus the primary table after the pushed screen is mounted. Avoid
-        # AUTO_FOCUS (resolves before multi-screen mount) and bare set_timer(0)
-        # (can fire before the screen installs in the test harness).
-        self.call_after_refresh(self.action_focus_explorer)
 
-    # ------------------------------------------------------------------ focus model
-    def _first_present(self, ids: tuple[str, ...]):
-        """Return the first queryable, focusable widget from ``ids`` on the screen."""
-        for selector in ids:
-            for widget in self.screen.query(selector):
-                if widget.can_focus:
-                    return widget
-        return None
+    # ------------------------------------------------------------------ g-prefix goto + contextual list keys
+    def on_key(self, event) -> None:  # type: ignore[override]
+        key = event.key
 
-    def action_focus_explorer(self) -> None:
-        """Focus the active screen's primary table (never auto-focus search)."""
-        target = self._first_present(self.TABLE_IDS)
-        if target is not None:
-            self.set_focus(target)
-
-    def action_focus_next(self) -> None:
-        """Cycle focus between the search field and the primary table only."""
-        search = self._first_present(self.SEARCH_IDS)
-        table = self._first_present(self.TABLE_IDS)
-        if search is None or table is None:
+        if self._goto_pending:
+            self._goto_pending = False
+            if key == "g":
+                # ``gg`` -> top of the focused list.
+                self._list_cursor_top()
+                event.stop()
+                return
+            target = GOTO_TARGETS.get(key)
+            if target is not None:
+                getattr(self, "action_" + target[0])()
+                event.stop()
+                return
+            # False start: ``g`` followed by an unrelated key. Let that key's
+            # normal binding/action run.
             return
-        self.set_focus(table if self.focused is search else search)
+
+        if key == "g":
+            self._goto_pending = True
+            event.stop()
+            return
+
+        if key == "f":
+            self._focus_search()
+            event.stop()
+            return
+        if key == "s":
+            self._current_area().cycle_sort()
+            event.stop()
+            return
+        if key == "c":
+            self._current_area().clear_filters()
+            event.stop()
+            return
+        if key == "r":
+            self._current_area().refresh_view()
+            event.stop()
+            return
+        if key == "G":
+            self._list_cursor_bottom()
+            event.stop()
+            return
+
+    # ------------------------------------------------------------------ area switching
+    def show_area(self, name: str) -> None:
+        """Mount the named area widget into the main region (swap, not push)."""
+        if name not in self.SCREENS:
+            self.notify(f"Unknown area: {name}", timeout=2)
+            return
+        main = self.query_one("#main", VerticalScroll)
+        for child in list(main.children):
+            child.remove()
+        cls = self.SCREENS[name]
+        area = cls()
+        main.mount(area)
+        self.state.current_view = name
+        self.query_one("#left-rail", LeftRail).set_active(name)
+        self.query_one("#detail-panel", DetailPanel).refresh_view()
+        self.query_one("#app-footer", FooterBar).refresh_view()
+        self.query_one("#app-header", HeaderBar).refresh_view()
+        # Give the newly shown area's primary table the focus so arrow / cursor
+        # keys navigate it immediately (bindings route through the focused
+        # widget's chain, so a stale focus would drive a removed table). Defer
+        # with a timer so the focus is applied after Textual's post-mount focus
+        # restoration has settled and won't be clobbered.
+        self.set_timer(0.05, self._focus_area_primary)
+
+    def _focus_area_primary(self) -> None:
+        area = self._current_area()
+        if area is None:
+            return
+        target = area.primary_focus_target()
+        if target is not None and getattr(target, "can_focus", False):
+            self.set_focus(target)
+    def _current_area(self):
+        try:
+            main = self.query_one("#main", VerticalScroll)
+        except Exception:
+            return None
+        children = list(main.children)
+        return children[0] if children else None
+
+    def _focus_search(self) -> None:
+        area = self._current_area()
+        if area is None:
+            return
+        search = area.search_input()
+        if search is not None and getattr(search, "can_focus", False):
+            self.set_focus(search)
+        else:
+            self.notify("No searchable field on this view.", timeout=2)
+
+    def _list_cursor_top(self) -> None:
+        self._move_cursor_to(0)
+
+    def _list_cursor_bottom(self) -> None:
+        area = self._current_area()
+        if area is None:
+            return
+        table = area.table()
+        if table is None or table.row_count == 0:
+            return
+        table.cursor_coordinate = Coordinate(table.row_count - 1, 0)
+
+    def _move_cursor_to(self, row: int) -> None:
+        area = self._current_area()
+        if area is None:
+            return
+        table = area.table()
+        if table is None or table.row_count == 0:
+            return
+        table.cursor_coordinate = Coordinate(max(0, min(row, table.row_count - 1)), 0)
 
     # ------------------------------------------------------------------ actions (global keybindings)
+    def action_show_overview(self) -> None:
+        self.show_area("overview")
+
+    def action_show_investigations(self) -> None:
+        self.show_area("investigations")
+
+    def action_show_findings(self) -> None:
+        self.show_area("findings")
+
+    def action_show_timeline(self) -> None:
+        self.show_area("timeline")
+
+    def action_show_evidence(self) -> None:
+        self.show_area("evidence")
+
+    def action_show_tools(self) -> None:
+        self.show_area("tools")
+
+    def action_cursor_down(self) -> None:
+        self._move_cursor_delta(1)
+
+    def action_cursor_up(self) -> None:
+        self._move_cursor_delta(-1)
+
+    def _move_cursor_delta(self, delta: int) -> None:
+        area = self._current_area()
+        if area is None:
+            return
+        table = area.table()
+        if table is None or table.row_count == 0:
+            return
+        current = table.cursor_coordinate.row if table.cursor_coordinate else 0
+        self._move_cursor_to(current + delta)
+
+    def action_focus_panel_left(self) -> None:
+        self._cycle_panel_focus(-1)
+
+    def action_focus_panel_right(self) -> None:
+        self._cycle_panel_focus(1)
+
+    def _panel_for_widget(self, widget):
+        """Return the shell panel widget that contains ``widget`` (or None)."""
+        if widget is None:
+            return None
+        panels = self._panel_order()
+        if widget in panels:
+            return widget
+        node = widget
+        while node is not None:
+            if node in panels:
+                return node
+            node = node.parent
+        return None
+
+    def _cycle_panel_focus(self, direction: int) -> None:
+        panels = self._panel_order()
+        focused = self.focused
+        current_index = -1
+        for index, panel in enumerate(panels):
+            if self._panel_for_widget(focused) is panel:
+                current_index = index
+                break
+        next_index = (current_index + direction) % len(panels)
+        target = panels[next_index]
+        if target.id == "main":
+            area = self._current_area()
+            inner = area.primary_focus_target() if area else None
+            if inner is not None and getattr(inner, "can_focus", False):
+                target = inner
+        if getattr(target, "can_focus", False):
+            self.set_focus(target)
+
+    def _panel_order(self) -> list:
+        return [
+            self.query_one("#left-rail", LeftRail),
+            self.query_one("#main", VerticalScroll),
+            self.query_one("#detail-panel", DetailPanel),
+        ]
+
+    def action_open_selected(self) -> None:
+        area = self._current_area()
+        if area is not None:
+            area.open_selected()
+
+    def action_pop_overlay(self) -> None:
+        """Esc: leave a search focus, or step back through the investigation."""
+        focused = self.focused
+        area = self._current_area()
+        if area is not None:
+            search = area.search_input()
+            if search is not None and focused is search:
+                table = area.primary_focus_target()
+                if table is not None and getattr(table, "can_focus", False):
+                    self.set_focus(table)
+                    return
+        if self.state.investigation.active:
+            self.state.pop_entity()
+            self.query_one("#detail-panel", DetailPanel).refresh_view()
+            self.query_one("#app-footer", FooterBar).refresh_view()
+        else:
+            self.notify("Nothing to go back to. Press q to quit.", timeout=2)
+
+    def action_focus_search(self) -> None:
+        self._focus_search()
+
+    def action_open_command_palette(self) -> None:
+        self.notify("Command palette: wireframe — type a command and press Enter.", timeout=3)
+
+    def action_show_help(self) -> None:
+        self.notify(
+            "Keys: j/k down/up, h/l panel, Enter open, Esc back, / search, "
+            ": commands, ? help, Tab next, g o/i/f/t/e/T goto area, q back/quit.",
+            timeout=5,
+        )
+
+    def action_focus_next(self) -> None:
+        """Tab: cycle focus between rail, main table and detail panel."""
+        panels = self._panel_order()
+        focused = self.focused
+        current_index = -1
+        for index, panel in enumerate(panels):
+            if self._panel_for_widget(focused) is panel:
+                current_index = index
+                break
+        next_index = (current_index + 1) % len(panels)
+        target = panels[next_index]
+        if target.id == "main":
+            area = self._current_area()
+            inner = area.primary_focus_target() if area else None
+            if inner is not None and getattr(inner, "can_focus", False):
+                target = inner
+        if getattr(target, "can_focus", False):
+            self.set_focus(target)
+
+    def action_focus_explorer(self) -> None:
+        """Focus the active area's primary table (compat focus helper)."""
+        self._focus_area_primary()
+
+    def action_back_or_quit(self) -> None:
+        """q: back through investigation context, otherwise quit."""
+        if self.state.investigation.active:
+            self.state.pop_entity()
+            self.query_one("#detail-panel", DetailPanel).refresh_view()
+            self.query_one("#app-footer", FooterBar).refresh_view()
+        else:
+            self.action_quit()
+
     def action_quit(self) -> None:
         if self.state.launch_busy:
             self.notify(
-                "A module run is in progress. Press ctrl-q to force quit.", timeout=3
+                "A module run is in progress. Press ctrl-q to force quit.",
+                timeout=3,
             )
             return
         self.exit()
@@ -295,92 +498,7 @@ class MacSOCApp(App):
     def action_force_quit(self) -> None:
         self.exit()
 
-    def action_show_overview(self) -> None:
-        self.state.current_view = "overview"
-        self.switch_screen("overview")
-
-    def action_show_tools(self) -> None:
-        self.state.current_view = "tools"
-        self.switch_screen("tools")
-
-    def action_show_findings(self) -> None:
-        self.state.current_view = "findings"
-        self.switch_screen("findings")
-
-    def action_show_timeline(self) -> None:
-        self.state.current_view = "timeline"
-        self.switch_screen("timeline")
-
-    def action_show_evidence(self) -> None:
-        self.state.current_view = "evidence"
-        self.switch_screen("evidence")
-
-    def action_show_reports(self) -> None:
-        self.state.current_view = "reports"
-        self.switch_screen("reports")
-
-    def action_show_settings(self) -> None:
-        self.state.current_view = "settings"
-        self.switch_screen("settings")
-
-    def action_focus_search(self) -> None:
-        # `/` activates search explicitly; startup focus stays on the explorer.
-        target = self._first_present(self.SEARCH_IDS)
-        if target is not None:
-            self.set_focus(target)
-        else:
-            self.notify("No searchable field on this screen.", timeout=2)
-
-    def action_show_help(self) -> None:
-        self.notify(
-            "Keys: 1-7 views, / search, Tab cycle focus, Esc back, Enter detail, q quit.",
-            timeout=4,
-        )
-
-    def action_pop_overlay(self) -> None:
-        # Esc leaves an active search field (without clearing text) before
-        # popping a pushed detail screen.
-        focused = self.focused
-        search = self._first_present(self.SEARCH_IDS)
-        if search is not None and focused is search:
-            table = self._first_present(self.TABLE_IDS)
-            if table is not None:
-                self.set_focus(table)
-            return
-        try:
-            self.app.pop_screen()
-        except Exception:
-            pass
-
-    def action_open_selected(self) -> None:
-        screen = self.screen
-        handler = getattr(screen, "open_selected", None)
-        if handler is not None:
-            handler()
-
-    def action_refresh_view(self) -> None:
-        screen = self.screen
-        handler = getattr(screen, "refresh", None)
-        if handler is not None:
-            handler()
-        else:
-            self.notify("View refreshed.", timeout=2)
-
-    def action_clear_filter(self) -> None:
-        self.state.clear_filters()
-        screen = self.screen
-        handler = getattr(screen, "apply_filters", None)
-        if handler is not None:
-            handler()
-        self.notify("Filters cleared.", timeout=2)
-
-    def action_cycle_sort(self) -> None:
-        screen = self.screen
-        handler = getattr(screen, "cycle_sort", None)
-        if handler is not None:
-            handler()
-
-    # ------------------------------------------------------------------ helpers used by screens
+    # ------------------------------------------------------------------ helpers used by areas
     def is_running(self, module_id: str) -> bool:
         return self.state.is_running(module_id)
 

@@ -2,11 +2,14 @@
 
 Design contract
 ---------------
-* **table** (default) is for humans; ``--json`` / ``--csv`` / ``--plain`` are
-  for scripts. Machine formats are always opt-in.
+* **table** (default) is for humans; ``--json`` / ``--jsonl`` / ``--csv`` /
+  ``--plain`` / ``--markdown`` / ``--html`` are for scripts. Machine formats
+  are always opt-in.
 * **Data** goes to stdout; **status** (headers, summaries, progress, errors)
   goes to stderr. ``macfk <cmd> --json`` therefore produces pure JSON on
   stdout, safe to pipe into ``jq``.
+* When ``--output <file>`` is given, rendered data is written to that file
+  instead of stdout and a confirmation goes to stderr; stdout stays empty.
 * Severity / health / status are encoded with an **icon and a label**; colour
   is supplementary, never the only signal (same rule as the TUI palette).
 * ``--no-color``, ``NO_COLOR``, ``TERM=dumb`` and non-TTY output suppress ANSI
@@ -19,9 +22,11 @@ import csv
 import io
 import json
 import os
+import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
+from html import escape as html_escape
 from typing import Any
 
 from rich import box
@@ -49,8 +54,11 @@ class OutputFormat(str, Enum):
 
     TABLE = "table"
     JSON = "json"
+    JSONL = "jsonl"
     CSV = "csv"
     PLAIN = "plain"
+    MARKDOWN = "markdown"
+    HTML = "html"
 
 
 @dataclass
@@ -61,6 +69,7 @@ class OutputConfig:
     color: bool = True
     quiet: bool = False
     verbose: bool = False
+    output: str | None = None
 
     def effective_color(self) -> bool:
         """Honor standard no-colour conventions in addition to --no-color."""
@@ -69,6 +78,11 @@ class OutputConfig:
             and "NO_COLOR" not in os.environ
             and os.environ.get("TERM") != "dumb"
         )
+
+    @property
+    def is_machine(self) -> bool:
+        """True when stdout should carry pure data with no status text."""
+        return self.fmt is not OutputFormat.TABLE
 
 
 @dataclass(frozen=True)
@@ -202,8 +216,11 @@ class Renderer:
     def __init__(self, config: OutputConfig | None = None) -> None:
         self.config = config or OutputConfig()
         no_color = not self.config.effective_color()
+        stream: Any = sys.stdout
+        if self.config.output:
+            stream = open(self.config.output, "w", encoding="utf-8")  # noqa: SIM115 — handle lives for the renderer's lifetime
         # markup=False: values such as "[INFO]" must never be parsed as markup.
-        self._out = Console(no_color=no_color, highlight=False, markup=False)
+        self._out = Console(file=stream, no_color=no_color, highlight=False, markup=False)
         self._err = Console(
             no_color=no_color,
             highlight=False,
@@ -225,6 +242,13 @@ class Renderer:
         stream.write(text + "\n")
         stream.flush()
 
+    def jsonl(self, rows: Sequence[Mapping[str, Any]]) -> None:
+        """Emit one JSON object per line (newline-delimited JSON)."""
+        stream = self._out.file
+        for row in rows:
+            stream.write(json.dumps(dict(row), sort_keys=True, default=str) + "\n")
+        stream.flush()
+
     def raw(self, text: str) -> None:
         """Emit already-formatted text (e.g. an exported report) verbatim."""
         self._out.print(text, end="" if text.endswith("\n") else "\n")
@@ -238,11 +262,21 @@ class Renderer:
         caption: str | None = None,
     ) -> None:
         """Emit tabular data in the configured format."""
+        data = [dict(row) for row in rows]
         if self.config.fmt is OutputFormat.JSON:
-            self.json([dict(row) for row in rows])
+            self.json(data)
+            return
+        if self.config.fmt is OutputFormat.JSONL:
+            self.jsonl(data)
             return
         if self.config.fmt in (OutputFormat.CSV, OutputFormat.PLAIN):
-            self._delimited(rows, columns)
+            self._delimited(data, columns)
+            return
+        if self.config.fmt is OutputFormat.MARKDOWN:
+            self._markdown(data, columns, title=title)
+            return
+        if self.config.fmt is OutputFormat.HTML:
+            self._html(data, columns, title=title)
             return
 
         table = Table(
@@ -262,7 +296,7 @@ class Renderer:
                 overflow="ellipsis",
                 no_wrap=column.width is not None,
             )
-        for row in rows:
+        for row in data:
             cells: list[Text] = []
             for column in columns:
                 value = row.get(column.key)
@@ -287,6 +321,9 @@ class Renderer:
         """Emit a flat key/value view of ``data``."""
         if self.config.fmt is OutputFormat.JSON:
             self.json(dict(data))
+            return
+        if self.config.fmt is OutputFormat.JSONL:
+            self.jsonl([dict(data)])
             return
         rows = [{"field": key, "value": value} for key, value in data.items()]
         self.rows(
@@ -330,34 +367,88 @@ class Renderer:
             stream.write("\n".join(lines) + "\n")
             stream.flush()
 
+    def _markdown(
+        self,
+        rows: Sequence[Mapping[str, Any]],
+        columns: Sequence[Column],
+        *,
+        title: str | None = None,
+    ) -> None:
+        stream = self._out.file
+        if title:
+            stream.write(f"# {title}\n\n")
+        stream.write("| " + " | ".join(column.header for column in columns) + " |\n")
+        stream.write("| " + " | ".join("---" for _ in columns) + " |\n")
+        for row in rows:
+            stream.write(
+                "| "
+                + " | ".join(
+                    str((column.csv_fmt or plain)(row.get(column.key)))
+                    for column in columns
+                )
+                + " |\n"
+            )
+        stream.flush()
+
+    def _html(
+        self,
+        rows: Sequence[Mapping[str, Any]],
+        columns: Sequence[Column],
+        *,
+        title: str | None = None,
+    ) -> None:
+        stream = self._out.file
+        stream.write("<table>\n")
+        if title:
+            stream.write(f'<caption>{html_escape(title)}</caption>\n')
+        stream.write("  <thead><tr>")
+        for column in columns:
+            stream.write(f"<th>{html_escape(column.header)}</th>")
+        stream.write("</tr></thead>\n  <tbody>\n")
+        for row in rows:
+            stream.write("    <tr>")
+            for column in columns:
+                value = row.get(column.key)
+                text = (column.csv_fmt or plain)(value)
+                stream.write(f"<td>{html_escape(text)}</td>")
+            stream.write("</tr>\n")
+        stream.write("  </tbody>\n</table>\n")
+        stream.flush()
+
     # ---- status (stderr) --------------------------------------------------
 
     def header(self, text: str) -> None:
-        if not self.config.quiet:
-            self._err.print(Text(f"▸ {text}", style=f"bold {PHOSPHOR}"))
+        if self.config.is_machine or self.config.quiet:
+            return
+        self._err.print(Text(f"▸ {text}", style=f"bold {PHOSPHOR}"))
 
     def summary(self, text: str, tone: str | None = None) -> None:
-        if not self.config.quiet:
-            self._err.print(Text(f"  {text}", style=tone or TEXT_MUTED))
+        if self.config.is_machine or self.config.quiet:
+            return
+        self._err.print(Text(f"  {text}", style=tone or TEXT_MUTED))
 
     def progress(self, text: str) -> None:
-        if not self.config.quiet:
-            self._err.print(Text(f"  … {text}", style=AMBER))
+        if self.config.is_machine or self.config.quiet:
+            return
+        self._err.print(Text(f"  … {text}", style=AMBER))
 
     def success(self, text: str) -> None:
-        if not self.config.quiet:
-            self._err.print(Text(f"{OK} {text}", style=PHOSPHOR))
+        if self.config.is_machine or self.config.quiet:
+            return
+        self._err.print(Text(f"{OK} {text}", style=PHOSPHOR))
 
     def warning(self, text: str) -> None:
-        if not self.config.quiet:
-            self._err.print(Text(f"{WARN} {text}", style=AMBER))
+        if self.config.is_machine or self.config.quiet:
+            return
+        self._err.print(Text(f"{WARN} {text}", style=AMBER))
 
     def error(self, text: str) -> None:
         self._err.print(Text(f"{FAIL} {text}", style=GUMMY_RED))
 
     def blank(self) -> None:
-        if not self.config.quiet:
-            self._err.print()
+        if self.config.is_machine or self.config.quiet:
+            return
+        self._err.print()
 
 
 __all__ = [

@@ -130,6 +130,8 @@ class FindingManager:
         recommended_actions: list[str] | None = None,
         references: list[str] | None = None,
         status: str = "new",
+        first_seen: str | None = None,
+        last_seen: str | None = None,
     ) -> Finding:
         """Create a finding, or dedupe an existing (rule_id, object_identifier).
 
@@ -166,7 +168,7 @@ class FindingManager:
                 confidence=finding.confidence,
                 status=finding.status,  # analyst triage state wins
                 first_seen=finding.first_seen,
-                last_seen=now,
+                last_seen=last_seen or now,
                 related_observations=merged_observations,
                 evidence_references=merged_evidence,
                 explanation=finding.explanation or explanation,
@@ -187,8 +189,8 @@ class FindingManager:
             severity=severity_enum,
             confidence=confidence_enum,
             status=final_status,
-            first_seen=now,
-            last_seen=now,
+            first_seen=first_seen or now,
+            last_seen=last_seen or now,
             related_observations=list(related_observations or []),
             evidence_references=list(evidence_references or []),
             explanation=explanation,

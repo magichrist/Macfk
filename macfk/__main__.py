@@ -1,4 +1,4 @@
-"""Enable ``python -m macfk``."""
+"""Allow ``python -m macfk`` to launch the CLI."""
 
 from macfk.cli import main
 

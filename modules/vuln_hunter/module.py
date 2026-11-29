@@ -34,6 +34,10 @@ HERE = Path(__file__).resolve().parent
 MANIFEST_PATH = HERE / "manifest.yaml"
 
 
+def create_module() -> "VulnHunterModule":
+    return VulnHunterModule()
+
+
 def _utc_now() -> str:
     return datetime.now(UTC).isoformat()
 

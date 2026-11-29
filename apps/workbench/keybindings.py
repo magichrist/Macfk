@@ -2,26 +2,31 @@
 
 Every keyboard binding wired into :class:`apps.workbench.app.MacSOCApp` is
 documented here. This file is the single source of truth for the key map and is
-referenced by the help screen / bindings panel. Bindings are intentionally
+referenced by the footer hints / help panel. Bindings are intentionally
 orthogonal so the app is fully operable without a mouse.
 
 Modifier key names follow Textual's convention (e.g. ``ctrl-c``, ``shift-enter``).
 
+The TUI uses a persistent shell (header, left rail, main content, detail panel,
+footer) rather than disconnected numbered screens. Areas are switched with the
+``g`` prefix sequence (``g o`` / ``g i`` / ``g f`` / ``g t`` / ``g e`` / ``g T``)
+instead of the old numeric keys ``1``-``7``.
+
 Global bindings (available on every screen):
 
-* ``q`` — Quit the application (prompts if a module run is in progress).
-* ``1`` — Open the Overview screen.
-* ``2`` — Open the Tools catalog screen.
-* ``3`` — Open the Findings screen.
-* ``4`` — Open the Timeline screen.
-* ``5`` — Open the Evidence screen.
-* ``6`` — Open the Reports screen.
-* ``7`` — Open the Settings screen.
-* ``/`` — Focus the current screen's search/filter input.
-* ``?`` — Open the keybinding help overlay.
-* ``Esc`` — Close the active overlay / pop a detail screen back to its list.
-* ``Enter`` — Open the selected item's detail view.
-* ``Tab`` / ``Shift-Tab`` — Move focus to the next / previous focusable widget.
+* ``up`` / ``down`` — Move selection up / down (lists, tables, palettes).
+* ``j`` / ``k`` — Move selection down / up (lists, tables, palettes).
+* ``left`` / ``right`` / ``h`` / ``l`` — Move focus between panels
+  (left rail <-> main <-> detail).
+* ``Enter`` — Open the selected item / detail view.
+* ``Esc`` — Go back / close overlay / leave search focus.
+* ``/`` — Focus the current view's search/filter input.
+* ``:`` — Open the command palette.
+* ``?`` — Show context-sensitive help.
+* ``Tab`` — Move focus to the next focusable element.
+* ``g`` then ``o`` / ``i`` / ``f`` / ``t`` / ``e`` / ``T`` — Go to
+  Overview / Investigations / Findings / Timeline / Evidence / Tools.
+* ``q`` — Back or quit (context-dependent; quits from the shell).
 * ``ctrl-q`` — Force quit (bypasses the in-progress-run prompt).
 * ``ctrl-c`` — Quit the application.
 
@@ -30,49 +35,61 @@ List-screen bindings (applied when a list/table has focus):
 * ``j`` / ``k`` — Move selection down / up one row.
 * ``J`` / ``K`` — Move selection down / up one page.
 * ``gg`` — Jump to the first row; ``G`` — jump to the last row.
-* ``f`` — Start typing a search filter (focuses the search input).
+* ``f`` — Focus the search input.
 * ``s`` — Cycle the sort field.
 * ``c`` — Clear the current filter/sort.
 * ``r`` — Refresh the current view from the core APIs.
 
 Detail-screen bindings:
 
-* ``Esc`` — Return to the list.
-* ``e`` — (Evidence detail) Verify the evidence hash integrity.
-* ``x`` — (Evidence detail) Export the selected evidence item.
-* ``u`` — (Findings detail) Cycle the investigation status (new → triaged → ...).
-* ``y`` — (Findings detail) Copy the finding ID to the clipboard.
+* ``Esc`` — Return to the list / close the detail panel.
+* ``e`` — (Evidence) Verify the evidence hash integrity.
+* ``x`` — (Evidence) Export the selected evidence item.
+* ``u`` — (Findings) Cycle the investigation status (new -> triaged -> ...).
+* ``y`` — (Findings) Copy the finding ID to the clipboard.
 
-Execution (tools) screen bindings:
-
-* ``Enter`` — Launch the selected module.
-* ``ctrl-c`` (on a running row) — Request cancellation of the running module.
-
-Reports screen bindings:
-
-* ``Enter`` — Generate/export the selected report type.
+Note: ``gg`` / ``G`` and the ``g`` prefix sequence share the ``g`` key. After
+pressing ``g`` the app waits briefly for a second key (``o``/``i``/``f``/``t``/
+``e``/``T``); if none arrives, ``g`` is treated as a no-op (top-of-list is
+reached via ``gg`` only when bound on a focused list).
 """
 
+from __future__ import annotations
+
 # Canonical binding list mirrored in ``MacSOCApp.BINDINGS``. Kept here so the
-# help panel and documentation stay in sync with the implementation.
+# footer hints and documentation stay in sync with the implementation.
+# Each entry: (key, action, label).
+
 GLOBAL_BINDINGS = [
-    ("q", "quit", "Quit"),
-    ("1", "show_overview", "Overview"),
-    ("2", "show_tools", "Tools"),
-    ("3", "show_findings", "Findings"),
-    ("4", "show_timeline", "Timeline"),
-    ("5", "show_evidence", "Evidence"),
-    ("6", "show_reports", "Reports"),
-    ("7", "show_settings", "Settings"),
-    ("/", "focus_search", "Search"),
-    ("?", "show_help", "Keybinding help"),
-    ("escape", "pop_overlay", "Back / close overlay"),
+    ("up", "cursor_up", "Up"),
+    ("down", "cursor_down", "Down"),
+    ("j", "cursor_down", "Down"),
+    ("k", "cursor_up", "Up"),
+    ("left", "focus_panel_left", "Panel left"),
+    ("right", "focus_panel_right", "Panel right"),
+    ("h", "focus_panel_left", "Panel left"),
+    ("l", "focus_panel_right", "Panel right"),
     ("enter", "open_selected", "Open detail"),
+    ("escape", "pop_overlay", "Back / close overlay"),
+    ("/", "focus_search", "Search"),
+    (":", "open_command_palette", "Commands"),
+    ("?", "show_help", "Help"),
     ("tab", "focus_next", "Next focus"),
-    ("shift+tab", "focus_previous", "Previous focus"),
+    ("q", "back_or_quit", "Back / quit"),
     ("ctrl+q", "force_quit", "Force quit"),
     ("ctrl+c", "quit", "Quit"),
 ]
+
+# ``g`` prefix sequence targets (handled by ``MacSOCApp.on_key`` rather than a
+# static binding, because Textual bindings are single-key/chord only).
+GOTO_TARGETS = {
+    "o": ("show_overview", "Overview"),
+    "i": ("show_investigations", "Investigations"),
+    "f": ("show_findings", "Findings"),
+    "t": ("show_timeline", "Timeline"),
+    "e": ("show_evidence", "Evidence"),
+    "T": ("show_tools", "Tools"),
+}
 
 LIST_BINDINGS = [
     ("j", "cursor_down", "Down"),
@@ -95,18 +112,14 @@ DETAIL_BINDINGS = [
     ("y", "copy_finding_id", "Copy ID"),
 ]
 
-EXECUTION_BINDINGS = [
-    ("enter", "launch_module", "Launch module"),
-]
-
-REPORTS_BINDINGS = [
-    ("enter", "export_report", "Export report"),
-]
+# Keys that are part of the ``g`` prefix sequence and therefore are NOT bound
+# as standalone global actions (they route through the goto handler instead).
+GOTO_KEYS = set(GOTO_TARGETS)
 
 __all__ = [
     "DETAIL_BINDINGS",
-    "EXECUTION_BINDINGS",
     "GLOBAL_BINDINGS",
+    "GOTO_KEYS",
+    "GOTO_TARGETS",
     "LIST_BINDINGS",
-    "REPORTS_BINDINGS",
 ]

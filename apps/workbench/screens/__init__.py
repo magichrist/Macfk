@@ -1,8 +1,9 @@
-"""Screens package re-export."""
+"""Screens package re-export (workbench areas)."""
 
 from .base import BaseScreen
 from .evidence import EvidenceScreen
-from .findings import FindingDetailScreen, FindingsScreen
+from .findings import FindingsScreen
+from .investigations import InvestigationsScreen, TABS
 from .overview import OverviewScreen
 from .reports import ReportsScreen
 from .settings import SettingsScreen
@@ -12,11 +13,12 @@ from .tools import ToolsScreen
 __all__ = [
     "BaseScreen",
     "EvidenceScreen",
-    "FindingDetailScreen",
     "FindingsScreen",
+    "InvestigationsScreen",
     "OverviewScreen",
     "ReportsScreen",
     "SettingsScreen",
+    "TABS",
     "TimelineScreen",
     "ToolsScreen",
 ]

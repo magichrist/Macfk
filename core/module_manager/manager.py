@@ -13,6 +13,8 @@ import importlib.util
 import json
 import platform as _platform
 import shutil
+import sys
+import types
 from dataclasses import dataclass, field
 from datetime import UTC
 from pathlib import Path
@@ -212,6 +214,20 @@ class ModuleManager:
         if spec is None or spec.loader is None:
             raise ImportError(f"cannot load module from {descriptor.module_path}")
         module = importlib.util.module_from_spec(spec)
+
+        # Make relative imports inside module.py (e.g. ``from .collector import ...``)
+        # resolve by registering the module as part of the ``modules.<id>`` package.
+        # The console script does not put REPO_ROOT on sys.path, so the package must
+        # be registered manually with a __path__ that points at the module directory.
+        package_name = f"modules.{descriptor.module_id}"
+        pkg = sys.modules.get(package_name)
+        if pkg is None:
+            pkg = types.ModuleType(package_name)
+            pkg.__path__ = [str(descriptor.directory)]
+            pkg.__file__ = str(descriptor.directory / "__init__.py")
+            sys.modules[package_name] = pkg
+        module.__package__ = package_name
+
         spec.loader.exec_module(module)
         if hasattr(module, "create_module"):
             instance = module.create_module()

@@ -1,31 +1,33 @@
-"""Tests for T-02-04: Findings list & detail screen.
+"""Tests for the Findings area (search / filter / investigate selection).
 
-Search / sort / filter by severity, confidence, module, first / last seen,
-status. Detail shows the full set of shared contract fields.
+Findings are filtered from real (fake) data; selecting a finding writes the
+investigation context instead of pushing a disconnected detail screen.
 """
 
 from __future__ import annotations
 
+import asyncio
+
 from textual.coordinate import Coordinate
 
-from apps.workbench.screens.findings import FindingDetailScreen, FindingsScreen
+from apps.workbench.screens.findings import FindingsScreen
 from core.contracts.enums import Severity
+
+
+async def _show_findings(app, pilot):
+    app.show_area("findings")
+    await pilot.pause()
+    return app.query_one(FindingsScreen)
 
 
 def test_findings_list_shows_all_fields(app, fake_core):
     async def run():
         async with app.run_test() as pilot:
-            screen = FindingsScreen()
-            app.push_screen(screen)
-            await pilot.pause()
+            screen = await _show_findings(app, pilot)
             table = screen._table
             assert len(table.rows) == 3
             headers = [str(col.label) for col in table.ordered_columns]
             assert any("Severity" in h for h in headers)
-            app.pop_screen()
-            await pilot.pause()
-
-    import asyncio
 
     asyncio.run(run())
 
@@ -33,17 +35,11 @@ def test_findings_list_shows_all_fields(app, fake_core):
 def test_findings_filter_by_severity(app, fake_core):
     async def run():
         async with app.run_test() as pilot:
-            screen = FindingsScreen()
-            app.push_screen(screen)
-            await pilot.pause()
+            screen = await _show_findings(app, pilot)
             screen._severity.value = "CRITICAL"
             screen.apply_filters()
             await pilot.pause()
             assert len(screen._table.rows) == 1  # only f2 is CRITICAL
-            app.pop_screen()
-            await pilot.pause()
-
-    import asyncio
 
     asyncio.run(run())
 
@@ -51,17 +47,11 @@ def test_findings_filter_by_severity(app, fake_core):
 def test_findings_filter_by_status(app, fake_core):
     async def run():
         async with app.run_test() as pilot:
-            screen = FindingsScreen()
-            app.push_screen(screen)
-            await pilot.pause()
+            screen = await _show_findings(app, pilot)
             screen._status.value = "resolved"
             screen.apply_filters()
             await pilot.pause()
             assert len(screen._table.rows) == 1  # only f3 is resolved
-            app.pop_screen()
-            await pilot.pause()
-
-    import asyncio
 
     asyncio.run(run())
 
@@ -69,49 +59,27 @@ def test_findings_filter_by_status(app, fake_core):
 def test_findings_search(app, fake_core):
     async def run():
         async with app.run_test() as pilot:
-            screen = FindingsScreen()
-            app.push_screen(screen)
-            await pilot.pause()
+            screen = await _show_findings(app, pilot)
             screen._search.value = "suspicious"
             screen.apply_filters()
             await pilot.pause()
             assert len(screen._table.rows) == 1  # f1 title contains Suspicious
-            app.pop_screen()
-            await pilot.pause()
-
-    import asyncio
 
     asyncio.run(run())
 
 
-def test_selecting_finding_opens_detail_with_contract_fields(app, fake_core):
+def test_selecting_finding_writes_investigation_context(app, fake_core):
     async def run():
         async with app.run_test() as pilot:
-            screen = FindingsScreen()
-            app.push_screen(screen)
-            await pilot.pause()
+            screen = await _show_findings(app, pilot)
             screen._table.cursor_coordinate = Coordinate(0, 0)
             await pilot.pause()
             screen.open_selected()
             await pilot.pause()
-            detail = app.screen
-            assert isinstance(detail, FindingDetailScreen)
-            body = str(detail._body.render())
-            for expected in [
-                "f1",
-                "rule_suspicious_process",
-                "proc_hunter",
-                Severity.HIGH.value,
-                "Suspicious process detected",
-                "The process binary is unsigned",
-                "Inspect the process parent",
-                "https://example.com/rule",
-            ]:
-                assert expected in body, f"missing {expected!r} in detail"
-            app.pop_screen()
-            await pilot.pause()
-
-    import asyncio
+            assert app.state.investigation.active is True
+            assert app.state.investigation.entity_id == "f1"
+            assert app.state.investigation.entity_type == "process"
+            assert "e1" in app.state.investigation.evidence_references
 
     asyncio.run(run())
 
@@ -119,16 +87,10 @@ def test_selecting_finding_opens_detail_with_contract_fields(app, fake_core):
 def test_cycle_status_updates_finding(app, state, fake_core):
     async def run():
         async with app.run_test() as pilot:
-            screen = FindingsScreen()
-            app.push_screen(screen)
-            await pilot.pause()
+            await _show_findings(app, pilot)
             state.selected_finding_id = "f1"
             ok = state.core.update_finding_status("f1", "triaged")
             assert ok is True
-            app.pop_screen()
-            await pilot.pause()
-
-    import asyncio
 
     asyncio.run(run())
 
@@ -139,5 +101,5 @@ __all__ = [
     "test_findings_filter_by_status",
     "test_findings_list_shows_all_fields",
     "test_findings_search",
-    "test_selecting_finding_opens_detail_with_contract_fields",
+    "test_selecting_finding_writes_investigation_context",
 ]

@@ -1,18 +1,20 @@
-"""Tools catalog screen (First.md §10.2, T-02-03).
+"""Tools area — searchable module catalog with launch and cancellation.
 
-A searchable module catalog showing name, description, status, last execution,
-required permissions, and output summary. Launching a tool calls the module
-manager API only — the workbench implements no collection logic.
+Launching a tool calls the shared module manager API only; the workbench
+implements no collection logic. Module health and permission requirements are
+shown explicitly.
 """
 
 from __future__ import annotations
+
+import asyncio
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal, VerticalScroll
 from textual.widgets import Button, DataTable, Input, Static
 
-from ..screens.base import BaseScreen
 from ..widgets.common import EmptyState
+from .base import BaseScreen
 
 
 class ToolsScreen(BaseScreen):
@@ -31,9 +33,8 @@ class ToolsScreen(BaseScreen):
         self._launch_btn: Button | None = None
         self._cancel_btn: Button | None = None
 
-    def compose(self) -> ComposeResult:
+    def content(self) -> ComposeResult:
         with VerticalScroll(id="tools-body"):
-            yield Static("Tools Catalog", classes="section-title")
             yield Static(
                 "Search a module, then press Enter to launch. Esc returns to the list.",
                 classes="hint",
@@ -61,12 +62,17 @@ class ToolsScreen(BaseScreen):
         )
         self._search.can_focus = True
         self.refresh_view()
-        # Focus the module table so arrow keys navigate rows immediately on
-        # launch (the app-level call_after_refresh can be overtaken by the
-        # screen's initial focus).
-        self.app.action_focus_explorer()
+        self.app.call_after_refresh(self.app.action_focus_explorer)
 
-    # ------------------------------------------------------------------ public API
+    def primary_focus_target(self):
+        return self._table
+
+    def table(self):
+        return self._table
+
+    def search_input(self):
+        return self._search
+
     def refresh_view(self) -> None:
         state = self.app.state
         self._table.clear()
@@ -93,7 +99,6 @@ class ToolsScreen(BaseScreen):
         self._enable_buttons(state)
 
     def _enable_buttons(self, state) -> None:
-        """Enable/disable launch/cancel based on selection and run state."""
         selected = self._selected_module_id()
         running = selected is not None and state.is_running(selected)
         can_launch = False
@@ -109,9 +114,9 @@ class ToolsScreen(BaseScreen):
     def _selected_module_id(self) -> str | None:
         try:
             row = self._table.ordered_rows[self._table.cursor_coordinate.row]
-            return row.key.value
         except Exception:
             return None
+        return row.key.value if row.key is not None else None
 
     def apply_filters(self) -> None:
         state = self.app.state
@@ -140,11 +145,16 @@ class ToolsScreen(BaseScreen):
     def cycle_sort(self) -> None:
         self.refresh_view()
 
+    def clear_filters(self) -> None:
+        self._search.value = ""
+        self.refresh_view()
+
     # ------------------------------------------------------------------ launch / cancel
     def launch_selected(self) -> None:
         module_id = self._selected_module_id()
         if not module_id:
-            self.notify("No module selected.", timeout=2)
+            # Nothing to launch; stay silent instead of surfacing a noisy toast
+            # on every press of Enter.
             return
         state = self.app.state
         ok, issues = state.core.can_launch(module_id)
@@ -175,6 +185,14 @@ class ToolsScreen(BaseScreen):
         finally:
             state.set_launch_busy(False)
             self.refresh_view()
+            try:
+                self.app.query_one("#app-header").refresh_view()
+            except Exception:
+                pass
+            try:
+                self.app.query_one("#app-footer").refresh_view()
+            except Exception:
+                pass
 
     def cancel_selected(self) -> None:
         module_id = self._selected_module_id()

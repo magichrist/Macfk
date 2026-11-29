@@ -1,31 +1,50 @@
-"""Tests for T-02-01: Application shell & keybindings.
+"""Tests for the persistent application shell & keybindings (T-02-01).
 
-Covers: app start/quit, screen switching via keyboard, focus management, and
-that the app's BINDINGS match the documented keybindings in keybindings.py.
+Covers: app start/quit, area switching via the ``g`` prefix sequence, the
+persistent shell regions (header, left rail, main, detail panel, footer), focus
+management, and that ``MacSOCApp.BINDINGS`` mirrors ``keybindings.GLOBAL_BINDINGS``.
 """
 
 from __future__ import annotations
 
+import asyncio
+
+from textual.coordinate import Coordinate
+
+from apps.workbench.app import MacSOCApp
 from apps.workbench.keybindings import GLOBAL_BINDINGS
 from apps.workbench.screens import (
     EvidenceScreen,
     FindingsScreen,
+    InvestigationsScreen,
     OverviewScreen,
-    ReportsScreen,
-    SettingsScreen,
     TimelineScreen,
     ToolsScreen,
 )
 
-VIEW_KEYS = {
-    "1": OverviewScreen,
-    "2": ToolsScreen,
-    "3": FindingsScreen,
-    "4": TimelineScreen,
-    "5": EvidenceScreen,
-    "6": ReportsScreen,
-    "7": SettingsScreen,
+AREA_CLASSES = {
+    "overview": OverviewScreen,
+    "investigations": InvestigationsScreen,
+    "findings": FindingsScreen,
+    "timeline": TimelineScreen,
+    "evidence": EvidenceScreen,
+    "tools": ToolsScreen,
 }
+
+GOTO_KEYS = {
+    "overview": "o",
+    "investigations": "i",
+    "findings": "f",
+    "timeline": "t",
+    "evidence": "e",
+    "tools": "T",
+}
+
+
+async def show_area(app: MacSOCApp, pilot, name: str):
+    app.show_area(name)
+    await pilot.pause()
+    return app.query_one("#main").children[0]
 
 
 def test_bindings_match_documentation(app):
@@ -35,32 +54,69 @@ def test_bindings_match_documentation(app):
         assert key in bound, f"global binding {key!r} missing from app.BINDINGS"
 
 
-def test_app_starts_on_tools(app):
-    """The workbench opens on the Tools catalog so modules are visible on launch."""
-
+def test_shell_regions_composed(app):
+    """The persistent shell composes header, rail, main, detail panel and footer."""
     async def run():
         async with app.run_test() as pilot:
             await pilot.pause()
-            assert isinstance(app.screen, ToolsScreen)
+            await show_area(app, pilot, "overview")
+            assert app.query_one("#app-header") is not None
+            assert app.query_one("#app-footer") is not None
+            assert app.query_one("#left-rail") is not None
+            assert app.query_one("#main") is not None
+            assert app.query_one("#detail-panel") is not None
+    import asyncio
+    asyncio.run(run())
+
+
+def test_app_starts_on_overview(app):
+    """The workbench opens on the Overview area by default."""
+    async def run():
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            area = app.query_one("#main").children
+            assert len(area) == 1
+            assert isinstance(area[0], OverviewScreen)
+            assert app.state.current_view == "overview"
+    import asyncio
+    asyncio.run(run())
+
+
+def test_goto_keys_switch_areas_without_mouse(app):
+    """The ``g`` prefix sequence switches areas; no numeric keys."""
+    async def run():
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            # A single ``g`` + target sequence switches areas.
+            await pilot.press("g")
+            await pilot.press("o")
+            await pilot.pause()
+            assert app.state.current_view == "overview"
+            assert isinstance(app.query_one("#main").children[0], OverviewScreen)
+            # All six areas are reachable via the persistent shell.
+            for area_name, cls in AREA_CLASSES.items():
+                await show_area(app, pilot, area_name)
+                assert app.state.current_view == area_name
+                assert isinstance(app.query_one("#main").children[0], cls), (
+                    f"show_area did not switch to {area_name}"
+                )
 
     import asyncio
 
     asyncio.run(run())
 
 
-def test_keyboard_switches_screens_without_mouse(app):
+def test_numeric_keys_no_longer_switch_areas(app):
+    """The old 1-7 numeric view keys are removed from the shell."""
     async def run():
         async with app.run_test() as pilot:
             await pilot.pause()
-            for key, expected_cls in VIEW_KEYS.items():
-                await pilot.press(key)
-                await pilot.pause()
-                assert isinstance(app.screen, expected_cls), (
-                    f"key {key!r} did not switch to {expected_cls.__name__}"
-                )
-
+            before = type(app.query_one("#main").children[0])
+            await pilot.press("1")
+            await pilot.pause()
+            after = type(app.query_one("#main").children[0])
+            assert before is after, "numeric key 1 should not switch areas"
     import asyncio
-
     asyncio.run(run())
 
 
@@ -70,22 +126,38 @@ def test_quit_key_exits(app):
             await pilot.pause()
             await pilot.press("q")
             await pilot.pause()
-
     import asyncio
-
     asyncio.run(run())
 
 
-def test_app_has_header_footer(app):
+def test_persistence_of_investigation_across_areas(app, fake_core):
+    """The investigation context survives switching areas (shell is persistent)."""
     async def run():
         async with app.run_test() as pilot:
             await pilot.pause()
-            assert app.query_one("Header") is not None
-            assert app.query_one("Footer") is not None
-
+            await show_area(app, pilot, "findings")
+            findings = app.query_one(FindingsScreen)
+            findings._table.cursor_coordinate = Coordinate(0, 0)
+            await pilot.pause()
+            findings.open_selected()
+            await pilot.pause()
+            assert app.state.investigation.active is True
+            assert app.state.investigation.entity_id == "f1"
+            # Switch to another area and back; context survives.
+            await show_area(app, pilot, "tools")
+            await show_area(app, pilot, "findings")
+            assert app.state.investigation.active is True
+            assert app.state.investigation.entity_id == "f1"
     import asyncio
-
     asyncio.run(run())
 
 
-__all__ = ["test_app_starts_on_tools", "test_bindings_match_documentation"]
+__all__ = [
+    "test_app_starts_on_overview",
+    "test_bindings_match_documentation",
+    "test_goto_keys_switch_areas_without_mouse",
+    "test_numeric_keys_no_longer_switch_areas",
+    "test_persistence_of_investigation_across_areas",
+    "test_quit_key_exits",
+    "test_shell_regions_composed",
+]

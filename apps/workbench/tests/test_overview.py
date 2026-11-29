@@ -1,4 +1,4 @@
-"""Tests for T-02-02: Overview screen.
+"""Tests for the Overview area (host posture).
 
 Renders from mocked core APIs; shows partial/no-data states honestly.
 """
@@ -8,6 +8,12 @@ from __future__ import annotations
 from apps.workbench.screens.overview import OverviewScreen
 from apps.workbench.tests.fakes import _finding, _module_view
 from core.contracts.enums import Severity
+
+
+async def _show_overview(app, pilot):
+    app.show_area("overview")
+    await pilot.pause()
+    return app.query_one(OverviewScreen)
 
 
 def _table_cell_texts(table) -> list[str]:
@@ -21,9 +27,7 @@ def _table_cell_texts(table) -> list[str]:
 def test_overview_renders_host_and_module_counts(app, fake_core):
     async def run():
         async with app.run_test() as pilot:
-            screen = OverviewScreen()
-            app.push_screen(screen)
-            await pilot.pause()
+            screen = await _show_overview(app, pilot)
 
             text = str(screen._info.render())
             assert "macOS 14.5" in text
@@ -33,9 +37,6 @@ def test_overview_renders_host_and_module_counts(app, fake_core):
             posture = str(screen._posture.render())
             assert "high-priority" in posture.lower() or "No high-priority" in posture
 
-            app.pop_screen()
-            await pilot.pause()
-
     import asyncio
 
     asyncio.run(run())
@@ -44,16 +45,12 @@ def test_overview_renders_host_and_module_counts(app, fake_core):
 def test_overview_shows_high_priority_findings(app, fake_core):
     async def run():
         async with app.run_test() as pilot:
-            screen = OverviewScreen()
-            app.push_screen(screen)
-            await pilot.pause()
+            screen = await _show_overview(app, pilot)
             table = screen._findings_table
             # fake_core has f1 (HIGH) and f2 (CRITICAL) => 2 high-priority
             assert len(table.rows) == 2
             cell_texts = _table_cell_texts(table)
             assert any("HIGH" in t or "CRITICAL" in t for t in cell_texts)
-            app.pop_screen()
-            await pilot.pause()
 
     import asyncio
 
@@ -63,16 +60,12 @@ def test_overview_shows_high_priority_findings(app, fake_core):
 def test_overview_shows_modules_requiring_permissions(app, fake_core):
     async def run():
         async with app.run_test() as pilot:
-            screen = OverviewScreen()
-            app.push_screen(screen)
-            await pilot.pause()
+            screen = await _show_overview(app, pilot)
             table = screen._modules_table
             # fake_core mod_b requires full_disk_access
             assert len(table.rows) == 1
             cell_texts = _table_cell_texts(table)
             assert any("full_disk_access" in t for t in cell_texts)
-            app.pop_screen()
-            await pilot.pause()
 
     import asyncio
 
@@ -89,12 +82,8 @@ def test_overview_shows_honest_empty_state(app, state, fake_core):
 
     async def run():
         async with app.run_test() as pilot:
-            screen = OverviewScreen()
-            app.push_screen(screen)
-            await pilot.pause()
+            screen = await _show_overview(app, pilot)
             assert screen._empty.display is True
-            app.pop_screen()
-            await pilot.pause()
 
     import asyncio
 

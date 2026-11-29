@@ -1,25 +1,18 @@
-"""Findings list and detail screen (First.md §10.3–10.4, T-02-04).
+"""Findings area — the analyst alert queue.
 
-Search / sort / filter findings by severity, confidence, module, first / last
-seen, and status. Selecting a finding renders its full detail from the shared
-contract fields: explanation, rule id, severity, confidence, evidence,
-related items, recommended steps, and references.
+Searchable, filterable findings list (severity, status, module, keyword).
+Selecting a finding sets it as the investigation subject and populates the
+context with its evidence references.
 """
 
 from __future__ import annotations
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal, VerticalScroll
-from textual.widgets import (
-    Button,
-    DataTable,
-    Input,
-    Select,
-    Static,
-)
+from textual.widgets import DataTable, Input, Select, Static
 
-from ..screens.base import BaseScreen
 from ..widgets.common import EmptyState
+from .base import BaseScreen
 
 
 class FindingsScreen(BaseScreen):
@@ -56,13 +49,9 @@ class FindingsScreen(BaseScreen):
         self._empty = EmptyState("No findings match the current filters.")
         self._count = Static(id="findings-count")
 
-    def compose(self) -> ComposeResult:
+    def content(self) -> ComposeResult:
         with VerticalScroll(id="findings-body"):
-            yield Static("Findings", classes="section-title")
-            yield Static(
-                "Filter by severity, status, module, or keyword. Enter opens the detail view.",
-                classes="hint",
-            )
+            yield Static("Filter by severity, status, module, or keyword. Enter opens the detail view.", classes="hint")
             yield Horizontal(
                 self._search,
                 self._severity,
@@ -80,7 +69,15 @@ class FindingsScreen(BaseScreen):
         )
         self.refresh_view()
 
-    # ------------------------------------------------------------------ public API
+    def primary_focus_target(self):
+        return self._table
+
+    def table(self):
+        return self._table
+
+    def search_input(self):
+        return self._search
+
     def refresh_view(self) -> None:
         state = self.app.state
         findings = state.findings()
@@ -105,7 +102,6 @@ class FindingsScreen(BaseScreen):
         self._sync_filters(state)
 
     def _sync_filters(self, state) -> None:
-        # Reflect current filter state back into controls without re-triggering.
         self._search.value = state.search or ""
         try:
             self._severity.value = state.severity_filter or ""
@@ -114,12 +110,49 @@ class FindingsScreen(BaseScreen):
             pass
         self._module.value = state.module_filter or ""
 
-    def _selected_finding_id(self) -> str | None:
+    def _selected_finding(self):
         try:
             row = self._table.ordered_rows[self._table.cursor_coordinate.row]
-            return row.key.value
         except Exception:
             return None
+        return row
+
+    def open_selected(self) -> None:
+        row = self._selected_finding()
+        if row is None:
+            # Nothing to open; stay silent instead of surfacing a noisy toast
+            # on every press of Enter.
+            return
+        finding_id = row.key.value if row.key is not None else None
+        state = self.app.state
+        finding = state.core.get_finding(finding_id) if finding_id else None
+        if finding is None:
+            self.notify("Finding not found.", timeout=2)
+            return
+        state.selected_finding_id = finding_id
+        state.set_investigation(
+            entity_type="process",
+            entity_id=finding_id,
+            entity_name=finding.title,
+            entity_data={
+                "rule_id": finding.rule_id,
+                "module_id": finding.module_id,
+                "severity": getattr(finding.severity, "value", str(finding.severity)),
+                "status": finding.status,
+                "description": finding.description,
+            },
+            breadcrumb=[
+                {
+                    "entity_type": "finding",
+                    "entity_id": finding_id,
+                    "entity_name": finding.title,
+                }
+            ],
+        )
+        state.investigation.evidence_references = list(finding.evidence_references or [])
+        state.investigation.related_findings = list(finding.related_observations or [])
+        self.app.query_one("DetailPanel").refresh_view()
+        self.notify(f"Investigating {finding_id}", timeout=2)
 
     def apply_filters(self) -> None:
         state = self.app.state
@@ -148,15 +181,6 @@ class FindingsScreen(BaseScreen):
         )
         self.refresh_view()
 
-    def open_selected(self) -> None:
-        finding_id = self._selected_finding_id()
-        if not finding_id:
-            self.notify("No finding selected.", timeout=2)
-            return
-        state = self.app.state
-        state.selected_finding_id = finding_id
-        self.push_detail(FindingDetailScreen(finding_id))
-
     # ------------------------------------------------------------------ event handlers
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id in ("findings-search", "findings-module"):
@@ -167,102 +191,4 @@ class FindingsScreen(BaseScreen):
             self.apply_filters()
 
 
-class FindingDetailScreen(BaseScreen):
-    """Full detail for a single finding, pushed on top of the findings list."""
-
-    view_name = "finding-detail"
-
-    def __init__(self, finding_id: str) -> None:
-        super().__init__()
-        self._finding_id = finding_id
-        self._body = Static(id="finding-detail-body")
-
-    def compose(self) -> ComposeResult:
-        with VerticalScroll(id="finding-detail-body-scroll"):
-            yield Static("Finding Detail", classes="section-title")
-            yield self._body
-            yield Button("Back", id="detail-back", variant="default")
-
-    def on_mount(self) -> None:
-        self.refresh_view()
-
-    def refresh_view(self) -> None:
-        state = self.app.state
-        finding = state.core.get_finding(self._finding_id)
-        if finding is None:
-            self._body.update("Finding not found.")
-            return
-        sev = getattr(finding.severity, "value", str(finding.severity))
-        conf = getattr(finding.confidence, "value", str(finding.confidence))
-        lines = [
-            f"ID: {finding.finding_id}",
-            f"Rule: {finding.rule_id}",
-            f"Module: {finding.module_id}",
-            f"Severity: {sev}",
-            f"Confidence: {conf}",
-            f"Status: {finding.status}",
-            f"First seen: {finding.first_seen}",
-            f"Last seen: {finding.last_seen or '—'}",
-            "",
-            "Title:",
-            f"  {finding.title}",
-            "",
-            "Description:",
-            f"  {finding.description}",
-            "",
-            "Explanation:",
-            f"  {finding.explanation or '—'}",
-            "",
-            "Recommended actions:",
-        ]
-        for action in finding.recommended_actions or []:
-            lines.append(f"  - {action}")
-        if not finding.recommended_actions:
-            lines.append("  —")
-        lines += [
-            "",
-            "References:",
-        ]
-        for ref in finding.references or []:
-            lines.append(f"  - {ref}")
-        if not finding.references:
-            lines.append("  —")
-        lines += [
-            "",
-            "Evidence references:",
-        ]
-        for ref in finding.evidence_references or []:
-            lines.append(f"  - {ref}")
-        if not finding.evidence_references:
-            lines.append("  —")
-        lines += [
-            "",
-            "Related observations:",
-        ]
-        for obs in finding.related_observations or []:
-            lines.append(f"  - {obs}")
-        if not finding.related_observations:
-            lines.append("  —")
-        lines += [
-            "",
-            "Related findings:",
-        ]
-        try:
-            related = state.core.related_findings(self._finding_id)  # type: ignore[attr-defined]
-            for rel in related:
-                lines.append(f"  - {rel.finding_id} ({rel.rule_id})")
-        except Exception:
-            lines.append("  —")
-        if not finding.related_observations:
-            lines.append("  —")
-        self._body.update("\n".join(lines))
-
-    def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "detail-back":
-            try:
-                self.app.pop_screen()
-            except Exception:
-                pass
-
-
-__all__ = ["FindingDetailScreen", "FindingsScreen"]
+__all__ = ["FindingsScreen"]

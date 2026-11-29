@@ -1,9 +1,4 @@
-"""Evidence screen (First.md §10.6, T-02-06).
-
-Browse registered evidence, verify SHA-256 hashes, view collection metadata,
-export a selection, link evidence to findings, and review collection errors.
-A hash-mismatch state is visible; calls the evidence manager API only.
-"""
+"""Evidence area — browse registered evidence and verify SHA-256 integrity."""
 
 from __future__ import annotations
 
@@ -11,8 +6,8 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, VerticalScroll
 from textual.widgets import Button, DataTable, Input, Static
 
-from ..screens.base import BaseScreen
 from ..widgets.common import EmptyState
+from .base import BaseScreen
 
 
 class EvidenceScreen(BaseScreen):
@@ -27,9 +22,8 @@ class EvidenceScreen(BaseScreen):
         self._empty = EmptyState("No evidence registered yet.")
         self._status = Static(id="evidence-status")
 
-    def compose(self) -> ComposeResult:
+    def content(self) -> ComposeResult:
         with VerticalScroll(id="evidence-body"):
-            yield Static("Evidence", classes="section-title")
             yield Static(
                 "Browse collected artifacts, verify SHA-256 integrity, and export. "
                 "Tampered or missing hashes are shown explicitly.",
@@ -51,7 +45,15 @@ class EvidenceScreen(BaseScreen):
         )
         self.refresh_view()
 
-    # ------------------------------------------------------------------ public API
+    def primary_focus_target(self):
+        return self._table
+
+    def table(self):
+        return self._table
+
+    def search_input(self):
+        return self._source
+
     def refresh_view(self) -> None:
         state = self.app.state
         core = state.core
@@ -85,9 +87,39 @@ class EvidenceScreen(BaseScreen):
     def _selected_evidence_id(self) -> str | None:
         try:
             row = self._table.ordered_rows[self._table.cursor_coordinate.row]
-            return row.key.value
         except Exception:
             return None
+        return row.key.value if row.key is not None else None
+
+    def open_selected(self) -> None:
+        evidence_id = self._selected_evidence_id()
+        if not evidence_id:
+            # Nothing to open; stay silent instead of surfacing a noisy toast
+            # on every press of Enter.
+            return
+        state = self.app.state
+        core = state.core
+        item = core.get_evidence(evidence_id)
+        if item is None:
+            self.notify("Evidence not found.", timeout=2)
+            return
+        state.selected_evidence_id = evidence_id
+        state.set_investigation(
+            entity_type="file",
+            entity_id=evidence_id,
+            entity_name=item.original_path,
+            entity_data={
+                "source": item.source,
+                "integrity": getattr(item.integrity_status, "value", str(item.integrity_status)),
+                "size": item.size,
+                "collected_at": item.collected_at,
+                "sha256": item.sha256,
+            },
+            breadcrumb=[{"entity_type": "evidence", "entity_id": evidence_id}],
+        )
+        state.investigation.evidence_references = [evidence_id]
+        self.app.query_one("DetailPanel").refresh_view()
+        self.notify(f"Investigating evidence {evidence_id}", timeout=2)
 
     def apply_filters(self) -> None:
         self.refresh_view()
@@ -99,40 +131,9 @@ class EvidenceScreen(BaseScreen):
     def cycle_sort(self) -> None:
         self.refresh_view()
 
-    def open_selected(self) -> None:
-        self.notify(
-            "Evidence details are shown inline; use Verify Hash to re-check integrity.",
-            timeout=2,
-        )
-
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == "evidence-source":
             self.apply_filters()
-
-    def on_button_pressed(self, event: Button.Pressed) -> None:
-        state = self.app.state
-        core = state.core
-        if event.button.id == "verify-btn":
-            evidence_id = self._selected_evidence_id()
-            if not evidence_id:
-                self.notify("No evidence selected.", timeout=2)
-                return
-            status = core.verify_evidence(evidence_id)
-            self.notify(f"Integrity: {status.value}", timeout=3)
-            self.refresh_view()
-        elif event.button.id == "export-btn":
-            evidence_id = self._selected_evidence_id()
-            if not evidence_id:
-                self.notify("No evidence selected.", timeout=2)
-                return
-            item = core.get_evidence(evidence_id)
-            if item is None:
-                self.notify("Evidence not found.", timeout=2)
-                return
-            self.notify(
-                f"Exported {item.evidence_id} ({item.size} bytes, sha256 {item.sha256[:12]}…)",
-                timeout=3,
-            )
 
 
 __all__ = ["EvidenceScreen"]
