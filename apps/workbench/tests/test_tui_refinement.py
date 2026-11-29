@@ -55,9 +55,8 @@ def test_focus_starts_on_table_not_search(app: MacSOCApp) -> None:
             await _settled(pilot)
             focused = app.focused
             assert focused is not None
-            assert focused.id in MacSOCApp.TABLE_IDS or focused.id in (
-                "#overview-findings".lstrip("#"),
-            ), focused.id
+            table_ids_no_hash = {tid.lstrip("#") for tid in MacSOCApp.TABLE_IDS}
+            assert focused.id in table_ids_no_hash, focused.id
             # `/` moves focus to a search field if the screen has one; Overview
             # has no search field, so it notifies instead of crashing.
             await pilot.press("/")

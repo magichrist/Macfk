@@ -246,11 +246,14 @@ class MacSOCApp(App):
         yield Footer()
 
     def on_mount(self) -> None:
-        self.state.current_view = "overview"
+        # Open on the Tools catalog so the module list is visible immediately
+        # instead of hiding it behind the Overview dashboard (press 1-7 to
+        # switch views; the Overview still shows posture/counts).
+        self.state.current_view = "tools"
         # push_screen (not switch_screen) because Textual boots with a default
         # screen that carries no result callback; switch_screen would pop it
         # and raise. push_screen leaves the default screen beneath.
-        self.push_screen("overview")
+        self.push_screen("tools")
         self.title = "MacSOC Workbench"
         # Focus the primary table after the pushed screen is mounted. Avoid
         # AUTO_FOCUS (resolves before multi-screen mount) and bare set_timer(0)

@@ -1,0 +1,76 @@
+{
+  "agent_id": "agent-05",
+  "plan_file": "docs/plans/agents/agent-05-malware-file-browser.md",
+  "status": "DONE",
+  "updated_at": "2026-11-28T00:00:00+00:00",
+  "tasks": [
+    {
+      "id": "T-05-01",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/malware_hunter/tests/test_collector.py -q -> 15 passed",
+      "note": null
+    },
+    {
+      "id": "T-05-02",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/malware_hunter/tests/test_signature.py -q -> 7 passed (fixed inspect_signature to await async run_command; tests drive via asyncio.run)",
+      "note": null
+    },
+    {
+      "id": "T-05-03",
+      "status": "DONE",
+      "evidence": "pytest integrations/yara/tests/test_yara_adapter.py modules/malware_hunter/tests/test_detections.py -q -> 16 passed",
+      "note": null
+    },
+    {
+      "id": "T-05-04",
+      "status": "DONE",
+      "evidence": "pytest integrations/yara/tests/test_yara_adapter.py integrations/clamav/tests/test_clamav_adapter.py -q -> 14 passed",
+      "note": null
+    },
+    {
+      "id": "T-05-05",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/malware_hunter/tests/test_detections.py -q -> 13 passed (runner findings carry explanation + recommended_actions + evidence refs; schema validation passes)",
+      "note": null
+    },
+    {
+      "id": "T-05-06",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/file_hunter/tests/test_collector.py modules/file_hunter/tests/test_module.py -q -> 27 passed",
+      "note": null
+    },
+    {
+      "id": "T-05-07",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/file_hunter/tests/test_detections.py -q -> 14 passed (6 filesystem rules; fixtures, false-positive protections, schema validation)",
+      "note": null
+    },
+    {
+      "id": "T-05-08",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/browser_hunter/tests -q -> 13 passed (default scope excludes history/cookies/auth; forensic profile lists metadata only)",
+      "note": null
+    },
+    {
+      "id": "T-05-09",
+      "status": "DONE",
+      "evidence": "pytest ...::test_every_malware_rule_has_regression_fixtures ...::test_every_rule_has_regression_fixtures -q -> 2 passed; READMEs for all three modules with permissions, limitations, sample output; all fixtures synthetic",
+      "note": null
+    }
+  ],
+  "tests": {
+    "commands": [
+      "python -m pytest modules/malware_hunter/tests -q -> 36 passed",
+      "python -m pytest modules/file_hunter/tests -q -> 41 passed",
+      "python -m pytest modules/browser_hunter/tests -q -> 13 passed",
+      "python -m pytest integrations/yara/tests integrations/clamav/tests -q -> 14 passed"
+    ],
+    "last_run": "2026-11-28T00:00:00+00:00",
+    "result": "passed",
+    "scope_rule": "Only run the test paths owned by this agent. Never run bare pytest."
+  },
+  "blockers": [],
+  "requests": [],
+  "notes": []
+}

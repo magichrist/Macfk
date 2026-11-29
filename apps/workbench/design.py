@@ -18,19 +18,11 @@ from macfk.design import (
     PHOSPHOR,
     PHOSPHOR_CYAN,
     SELECTED_BG,
+    SEVERITY_ICONS,
     TEXT_MUTED,
     TEXT_PRIMARY,
     YELLOW,
 )
-
-# Severity badge pairs an icon/label with colour — never colour alone.
-SEVERITY_ICONS = {
-    "critical": ("!!", GUMMY_RED),
-    "high": ("!", GUMMY_RED),
-    "medium": ("~", AMBER),
-    "low": ("-", YELLOW),
-    "info": ("i", PHOSPHOR),
-}
 
 __all__ = [
     "AMBER",

@@ -1,0 +1,88 @@
+{
+  "agent_id": "agent-10",
+  "plan_file": "docs/plans/agents/agent-10-qa-security.md",
+  "status": "DONE",
+  "updated_at": "2026-11-28T12:43:20Z",
+  "tasks": [
+    {
+      "id": "T-10-01",
+      "status": "DONE",
+      "evidence": "python -m pytest tests/unit -q: 28 passed",
+      "note": null
+    },
+    {
+      "id": "T-10-02",
+      "status": "DONE",
+      "evidence": "python -m pytest tests/integration -q: 9 passed",
+      "note": null
+    },
+    {
+      "id": "T-10-03",
+      "status": "DONE",
+      "evidence": "python -m pytest tests/unit tests/permissions -q: 48 passed",
+      "note": "Deferred threat coverage now satisfied by owning agents' module suites (verified green in T-10-08 full run): malformed Mach-O/malicious files (agent-05), malformed plist/privacy data (agent-06), symlink traversal (agent-05), evidence tampering (agent-08/agent-01), YARA/external-service failure (agent-05/agent-01)."
+    },
+    {
+      "id": "T-10-04",
+      "status": "DONE",
+      "evidence": "python -m pytest tests/regression -q: 5 passed",
+      "note": null
+    },
+    {
+      "id": "T-10-05",
+      "status": "DONE",
+      "evidence": "docs/reports/compatibility.md created with tested-vs-supported matrix; untested combinations marked untested",
+      "note": null
+    },
+    {
+      "id": "T-10-06",
+      "status": "DONE",
+      "evidence": "docs/reports/security-review.md created; threat-model coverage mapped; no unresolved critical defect",
+      "note": null
+    },
+    {
+      "id": "T-10-07",
+      "status": "DONE",
+      "evidence": "docs/analyst/analyst-guide.md, docs/development/development-guide.md, docs/installation/installation.md, docs/permissions/permissions-matrix.md, docs/detections/rule-authoring.md created",
+      "note": null
+    },
+    {
+      "id": "T-10-08",
+      "status": "DONE",
+      "evidence": "FINAL verified: two consecutive independent orchestrator whole-suite runs (no path argument) from repository root in the pinned venv, `.venv/bin/python -m pytest -q --tb=short` -> 928 passed, 902 warnings (Run 1 in 23.79s, Run 2 in 23.49s), 0 failures, 0 errors, 0 skipped. Earlier agent-10 baseline run: 927 passed in 23.85s. Test count rose 927 -> 928 due to agent-09's regression test `test_consumer_reconnects_after_repeated_oversized_frames` added under native/endpoint_security/Tests/ with the T-09-09 deterministic fix for the flaky native test `test_consumer_rejects_oversized_frame` (listener backlog 128 + accept-loop readiness sync; agent-09 proved 10/10 loop passes). Definition of Done (First.md §21) verified for all 16 first-release modules in docs/reports/release-validation.md; 16/16 satisfy all 16 criteria in substance (one LOW non-blocking documentation gap: DataGuard sample output, filed to agent-08). No product/schema/rule/phase file modified by agent-10. Phase 5 remains owned by agent-00.",
+      "note": "A bare system-interpreter invocation (`python -m pytest -q`, miniconda Python 3.14.7) failed collection with ModuleNotFoundError: No module named 'textual' — environment selection only, not a product defect. Authoritative run used the documented .venv (pytest 9.2.0, textual 8.2.8)."
+    }
+  ],
+  "tests": {
+    "commands": ["python -m pytest tests/unit -q", "python -m pytest tests/integration -q", "python -m pytest tests/unit tests/permissions -q", "python -m pytest tests/regression -q", ".venv/bin/python -m pytest -q --tb=short"],
+    "last_run": "2026-11-28T12:43:20Z",
+    "result": "FINAL: 928 passed, 902 warnings (0 failures/errors, 0 skipped) — two consecutive independent orchestrator whole-suite runs, no path argument, pinned venv `.venv/bin/python -m pytest -q --tb=short` (23.79s and 23.49s). Earlier agent-10 baseline: 927 passed in 23.85s. Count rose 927 -> 928 from agent-09's T-09-09 flaky-test fix (regression test `test_consumer_reconnects_after_repeated_oversized_frames`). Earlier scoped runs: unit 28 passed; integration 9 passed; unit+permissions 48 passed; regression 5 passed.",
+    "scope_rule": "Scoped paths only during development; whole-suite pytest authorized once at final validation (T-10-08), run knowingly as designated whole-system validator. Always use the pinned .venv."
+  },
+  "blockers": [
+    {
+      "task": "T-10-08",
+      "severity": "LOW",
+      "release_blocking": false,
+      "owner": "agent-08",
+      "module": "modules/data_guard",
+      "note": "Definition of Done item 'It has sample output' is only satisfied implicitly via synthetic event streams in modules/data_guard/tests/test_module.py; no standalone sample-output artifact and no explicit 'Sample Output' section in modules/data_guard/README.md. File a documentation follow-up to ship a standalone sample output. Validation is complete; this is non-release-blocking."
+    }
+  ],
+  "requests": [],
+  "notes": [
+    {
+      "task": "T-10-03",
+      "threat": "8 Command injection / oversized output / timeouts / secret redaction",
+      "coverage": "Covered by agent-01's core/execution/tests/test_subprocess_runner.py (test_injection_shaped_argument_is_passed_literally, test_redact_secrets, test_timeout_does_not_hang, test_output_truncation_caps_large_output)."
+    },
+    {
+      "task": "T-10-03",
+      "coverage": "Agent-10 tests written: tests/unit/test_security_manifests.py (threat 6), tests/unit/test_security_database_corruption.py (threat 5), tests/permissions/test_permission_boundary.py (threat 12)."
+    },
+    {
+      "task": "T-10-08",
+      "coverage": "Full-suite validation report: docs/reports/release-validation.md. Final full-suite result: 928 passed, 902 warnings, 0 failures/errors (two consecutive independent orchestrator runs, 23.79s and 23.49s); earlier agent-10 baseline 927 passed in 23.85s. Count rose to 928 via agent-09 T-09-09 flaky-test fix regression test. All warnings are jsonschema.RefResolver deprecations (maintenance item) plus 2 expected duplicate-manifest fixtures in forensic_kit tamper tests."
+    }
+  ]
+}

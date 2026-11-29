@@ -35,11 +35,13 @@ def test_bindings_match_documentation(app):
         assert key in bound, f"global binding {key!r} missing from app.BINDINGS"
 
 
-def test_app_starts_on_overview(app):
+def test_app_starts_on_tools(app):
+    """The workbench opens on the Tools catalog so modules are visible on launch."""
+
     async def run():
         async with app.run_test() as pilot:
             await pilot.pause()
-            assert isinstance(app.screen, OverviewScreen)
+            assert isinstance(app.screen, ToolsScreen)
 
     import asyncio
 
@@ -86,4 +88,4 @@ def test_app_has_header_footer(app):
     asyncio.run(run())
 
 
-__all__ = ["test_app_starts_on_overview", "test_bindings_match_documentation"]
+__all__ = ["test_app_starts_on_tools", "test_bindings_match_documentation"]

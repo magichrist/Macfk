@@ -61,6 +61,10 @@ class ToolsScreen(BaseScreen):
         )
         self._search.can_focus = True
         self.refresh_view()
+        # Focus the module table so arrow keys navigate rows immediately on
+        # launch (the app-level call_after_refresh can be overtaken by the
+        # screen's initial focus).
+        self.app.action_focus_explorer()
 
     # ------------------------------------------------------------------ public API
     def refresh_view(self) -> None:

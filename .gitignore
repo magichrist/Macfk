@@ -16,7 +16,6 @@ dist/
 .coverage.*
 htmlcov/
 coverage.xml
-
 # Swift / SwiftPM / Xcode
 .build/
 .swiftpm/

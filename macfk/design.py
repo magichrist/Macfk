@@ -30,6 +30,16 @@ GUMMY_GREEN = PHOSPHOR
 PHOSPHOR_CYAN = PHOSPHOR
 GUMMY_AMBER = AMBER
 
+# Severity is encoded with an icon/label AND colour — never colour alone.
+# Shared by the TUI (badges) and the CLI (table cells).
+SEVERITY_ICONS = {
+    "critical": ("!!", GUMMY_RED),
+    "high": ("!", GUMMY_RED),
+    "medium": ("~", AMBER),
+    "low": ("-", YELLOW),
+    "info": ("i", PHOSPHOR),
+}
+
 __all__ = [
     "AMBER",
     "DARK_PANEL_BG",
@@ -44,6 +54,7 @@ __all__ = [
     "PHOSPHOR",
     "PHOSPHOR_CYAN",
     "SELECTED_BG",
+    "SEVERITY_ICONS",
     "TEXT_MUTED",
     "TEXT_PRIMARY",
     "YELLOW",

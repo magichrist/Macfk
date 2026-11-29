@@ -1,0 +1,77 @@
+{
+  "agent_id": "agent-03",
+  "plan_file": "docs/plans/agents/agent-03-process-persistence-accounts.md",
+  "status": "DONE",
+  "updated_at": "2026-11-28T00:00:00+00:00",
+  "tasks": [
+    {
+      "id": "T-03-01",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/proc_hunter/tests -q: 35 passed. ps-based enumeration (PID/PPID/uid/gid/user/group/comm/args/start time/CPU/mem), executable index, code signing + notarization per unique executable; fixtures, missing-tool, timeout paths tested.",
+      "note": null
+    },
+    {
+      "id": "T-03-02",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/proc_hunter/tests -q: 35 passed. unsigned/ad-hoc/Apple-signed/Developer-ID normalized distinctly in attributes.code_signing; detections never treat unsigned as malware by itself.",
+      "note": null
+    },
+    {
+      "id": "T-03-03",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/proc_hunter/tests -q: 35 passed. Six rules MAC-PROC-001…006 under rules/process/ with FP notes and regression fixtures; Apple-signed Apple-named process yields zero findings.",
+      "note": null
+    },
+    {
+      "id": "T-03-04",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/persistence_hunter/tests -q: 50 passed. Domain-aware collection (system/gui/user/other domains), launchctl loaded-state merge, cron/at/login-items/shell-startup/system-extensions/profiles, missing-tool and timeout paths recorded as errors without crashing; synthetic fixtures only.",
+      "note": null
+    },
+    {
+      "id": "T-03-05",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/persistence_hunter/tests -q: 50 passed. Duplicate labels in same domain flagged on both items (no silent dedup); disabled service yields persistence.enabled False; normalization emits shared Observation objects.",
+      "note": null
+    },
+    {
+      "id": "T-03-06",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/persistence_hunter/tests -q: 50 passed. Six rules MAC-PERSIST-001…006 created under rules/persistence/ and validated against the frozen detection-rule schema; MAC-PERSIST-001 (First.md §7.1 temp executable) fires on fixture; Apple-signed root-owned LaunchDaemon yields zero findings (false-positive regression).",
+      "note": null
+    },
+    {
+      "id": "T-03-07",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/persistence_hunter/tests -q: 57 passed (50 pre-existing + 7 new scheduling-auditor integration tests). scripts/scheduling_auditor.py imported and invoked via load_rule/evaluate inside PersistenceHunter.run() (read-only, gated behind detection.enabled). MAC-PERSIST-SCHED-001 fires on /tmp, /var/folders, world-writable plist, and cron-from-temp entries; Apple-signed root-owned LaunchDaemon yields zero findings (no new false positives; T-03-06 regression preserved).",
+      "note": null
+    },
+    {
+      "id": "T-03-08",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/account_hunter/tests -q: 45 passed. Local users (dslocal plists), admin group, SSH keys, Remote Login, login history, sudo, sessions, failed-logins; five rules MAC-ACCT-001…005 with FP regression fixtures.",
+      "note": null
+    },
+    {
+      "id": "T-03-09",
+      "status": "DONE",
+      "evidence": "python -m pytest modules/proc_hunter/tests modules/persistence_hunter/tests modules/account_hunter/tests -q: 130 passed. README.md + sample_output.json for all three modules complete; all three module suites pass.",
+      "note": null
+    }
+  ],
+  "tests": {
+    "commands": [
+      "python -m pytest modules/persistence_hunter/tests -q"
+    ],
+    "last_run": "2026-11-28T00:00:00+00:00",
+    "result": "57 passed",
+    "scope_rule": "Only run the test paths owned by this agent. Never run bare pytest."
+  },
+  "blockers": [],
+  "requests": [],
+  "notes": [
+    "Execution order reordered per First.md §23: PersistenceHunter (T-03-04/05/06) completed before ProcHunter (T-03-01/02/03) because PersistenceHunter source already existed in the repo.",
+    "PersistenceHunter source (collector.py, normalizer.py, detections.py, models.py, module.py, manifest.yaml, config.yaml) pre-existed in the repo; this agent added rules/persistence/*.yaml, rules/persistence/fixtures/*.json, and modules/persistence_hunter/tests/ (conftest, test_collector, test_normalizer, test_detections, test_module + fixtures) plus test_scheduling_auditor_integration.py for T-03-07. One collector bug fixed during testing: shell-startup reference regex now excludes newlines.",
+    "T-03-07 unblocked by agent-00 providing scripts/scheduling_auditor.py (ADR-0006); integrated into PersistenceHunter.module.py and verified with regression tests. All Phase 1 gate tasks (T-03-01…T-03-09) are DONE."
+  ]
+}

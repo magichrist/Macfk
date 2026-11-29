@@ -1,0 +1,105 @@
+version: "1.0.0"
+description: >
+  Phase acceptance gates. A phase is DONE only when every listed task is DONE in the owning
+  agent's plan file and progress JSON. ONLY agent-00 flips a phase file's status to DONE.
+  Implementation agents must not edit phases/*.md.
+
+status_values: [NOT_STARTED, IN_PROGRESS, BLOCKED, DONE]
+
+phases:
+  phase-0-foundation:
+    title: Architecture and foundational contracts
+    file: docs/plans/phases/phase-0-foundation.md
+    gate_owner: agent-00
+    required:
+      agent-00: [T-00-01, T-00-02, T-00-03, T-00-04, T-00-05, T-00-06, T-00-07, T-00-08]
+      agent-01: [T-01-01, T-01-06, T-01-07, T-01-08, T-01-11]
+      agent-09: [T-09-01]
+      agent-10: [T-10-01]
+    acceptance:
+      - Modules can be registered
+      - A sample module executes end-to-end
+      - Results validate against shared schemas
+      - Findings persist
+      - Evidence references resolve
+      - A failing module does not crash the workbench
+
+  phase-1-workbench-snapshot:
+    title: Core workbench and first eight snapshot modules
+    file: docs/plans/phases/phase-1-workbench-snapshot.md
+    gate_owner: agent-00
+    required:
+      agent-01: [T-01-02, T-01-03, T-01-04, T-01-05, T-01-09, T-01-10, T-01-12, T-01-13]
+      agent-02: [T-02-01, T-02-02, T-02-03, T-02-04, T-02-05, T-02-06, T-02-07, T-02-08, T-02-09, T-02-10]
+      agent-03: [T-03-01, T-03-02, T-03-03, T-03-04, T-03-05, T-03-06, T-03-09]
+      agent-04: [T-04-01, T-04-02, T-04-03, T-04-04, T-04-05, T-04-07]
+      agent-05: [T-05-01, T-05-02, T-05-03, T-05-05, T-05-09]
+      agent-06: [T-06-01, T-06-02, T-06-03, T-06-04, T-06-05, T-06-07]
+    acceptance:
+      - Each tool launches independently without a full scan
+      - Results conform to shared schemas
+      - Partial permissions reported as PARTIAL with collection gaps
+      - Reports reproducible
+      - Workbench navigates and inspects findings
+
+  phase-2-extended-investigation:
+    title: Extended investigation, intelligence, timeline
+    file: docs/plans/phases/phase-2-extended-investigation.md
+    gate_owner: agent-00
+    required:
+      agent-03: [T-03-07, T-03-08]
+      agent-04: [T-04-06]
+      agent-05: [T-05-04, T-05-06, T-05-07, T-05-08]
+      agent-06: [T-06-06]
+      agent-07: [T-07-01, T-07-02, T-07-03, T-07-04, T-07-05, T-07-06, T-07-08]
+      agent-10: [T-10-02, T-10-04]
+    acceptance:
+      - Related findings connect via correlation
+      - Baseline changes observable
+      - Indicator lookups work with external access disabled
+      - Browser collection respects explicit scope and privacy
+
+  phase-3-behavioral-monitoring:
+    title: DataGuard, ForensicKit, FSEvents monitoring
+    file: docs/plans/phases/phase-3-behavioral-monitoring.md
+    gate_owner: agent-00
+    required:
+      agent-08: [T-08-01, T-08-02, T-08-03, T-08-04, T-08-05, T-08-06, T-08-07]
+      agent-10: [T-10-03]
+    acceptance:
+      - Monitoring starts and stops cleanly
+      - Event loss detectable
+      - Restart handling works
+      - Resource use within budget
+      - Forensic evidence integrity-verifiable
+
+  phase-4-native-endpoint-security:
+    title: Native Endpoint Security system extension
+    file: docs/plans/phases/phase-4-native-endpoint-security.md
+    gate_owner: agent-00
+    required:
+      agent-09: [T-09-02, T-09-03, T-09-04, T-09-05, T-09-06, T-09-07, T-09-08]
+      agent-01: [T-01-14]
+      agent-10: [T-10-05]
+    acceptance:
+      - Extension installs on supported Macs
+      - Events reach local event engine
+      - Queue pressure handled
+      - Extension failure does not destabilize macOS
+      - Uninstall restores previous state
+      - No blocking/authorization behavior
+
+  phase-5-advanced-soc:
+    title: Advanced SOC features and professional release
+    file: docs/plans/phases/phase-5-advanced-soc.md
+    gate_owner: agent-00
+    required:
+      agent-00: [T-00-09]
+      agent-07: [T-07-07]
+      agent-10: [T-10-06, T-10-07, T-10-08]
+    acceptance:
+      - Full regression suite passes
+      - Packaging and native signing complete
+      - Security review and compatibility report approved
+      - Known limitations documented
+      - No unresolved critical security defects
