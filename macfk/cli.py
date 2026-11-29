@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -90,7 +91,7 @@ class MacfkGroup(TyperGroup):
         "--verbose": "verbose",
         "-v": "verbose",
     }
-    _VALUE_FLAGS = {"--format", "-f", "--output", "-o"}
+    _VALUE_FLAGS = {"--format", "-f", "--write", "-w"}
 
     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
         config = OutputConfig()
@@ -116,7 +117,7 @@ class MacfkGroup(TyperGroup):
                             config.fmt = OutputFormat(nxt.lower())
                         except ValueError:
                             remaining.extend([token, nxt])
-                    else:  # --output / -o
+                    else:  # --write / -w
                         config.output = nxt
                     index += 1
                 else:
@@ -126,7 +127,7 @@ class MacfkGroup(TyperGroup):
                     config.fmt = OutputFormat(token.split("=", 1)[1].lower())
                 except ValueError:
                     remaining.append(token)
-            elif token.startswith("--output="):
+            elif token.startswith("--write="):
                 config.output = token.split("=", 1)[1]
             else:
                 remaining.append(token)
@@ -1162,7 +1163,6 @@ def report_default(ctx: Context) -> None:
 def report_host(
     ctx: Context,
     fmt: str | None = Option(None, "--format", help="Report format: html, json, jsonl, markdown, csv."),
-    output: str | None = Option(None, "--output", help="Write report to file instead of stdout."),
 ) -> None:
     """Host posture report.
 
@@ -1180,14 +1180,13 @@ def report_host(
 
       0 success
     """
-    _report_generic(ctx, "host", "Host Posture Report", fmt, output)
+    _report_generic(ctx, "host", "Host Posture Report", fmt)
 
 
 @report_app.command(name="security")
 def report_security(
     ctx: Context,
     fmt: str | None = Option(None, "--format", help="Report format: html, json, jsonl, markdown, csv."),
-    output: str | None = Option(None, "--output", help="Write report to file instead of stdout."),
 ) -> None:
     """Security assessment report.
 
@@ -1205,7 +1204,7 @@ def report_security(
 
       0 success
     """
-    _report_generic(ctx, "security", "Security Assessment Report", fmt, output)
+    _report_generic(ctx, "security", "Security Assessment Report", fmt)
 
 
 @report_app.command(name="incident")
@@ -1213,7 +1212,6 @@ def report_incident(
     ctx: Context,
     case_id: str = typer.Argument(help="Case id for the incident report."),
     fmt: str | None = Option(None, "--format", help="Report format: html, json, jsonl, markdown, csv."),
-    output: str | None = Option(None, "--output", help="Write report to file instead of stdout."),
 ) -> None:
     """Incident report for a case.
 
@@ -1491,17 +1489,117 @@ def list_alias(ctx: Context) -> None:
     _tools_list_render(out, _core(), None, out.config.verbose)
 
 
+def _run_module_full(
+    out: Renderer, core: Any, module_id: str, context: dict[str, Any]
+) -> tuple[Any | None, str]:
+    """Run one module and return its complete ModuleResult (or None on failure)."""
+    out.progress(f"running {module_id} …")
+    try:
+        result = asyncio.run(core.run_module(module_id, context=dict(context)))
+    except Exception as exc:  # module failure must not crash the CLI
+        out.error(f"module {module_id}: {exc}")
+        return None, "error"
+    status = _scalar(result.status)
+    if status == "FAILED" or status == "error":
+        overall = "failed"
+    elif status == "PARTIAL":
+        overall = "partial"
+    else:
+        overall = "success"
+    return result, overall
+
+
+def _write_run_result_json(path: str, result: Any, overall: str) -> None:
+    """Write the *whole* module result as raw JSON (no TUI, no styling).
+
+    The document is a direct ``ModuleResult.model_dump(mode="json")``, so its
+    schema is identical for every module and stays in sync with the shared
+    contract: metadata, status, findings, evidence, observations, collection
+    gaps, warnings, errors, and statistics are all included in full. ``overall``
+    is the CLI's normalized status, uppercased to match ``status``.
+
+    Output is deterministic (sorted keys) and the file is written atomically so
+    downstream tools never observe a partially written document.
+    """
+    payload = (
+        result.model_dump(mode="json")
+        if hasattr(result, "model_dump")
+        else dict(result)
+    )
+    payload["overall"] = overall.upper()
+
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(f"{target.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(
+            json.dumps(
+                payload,
+                indent=2,
+                sort_keys=True,
+                ensure_ascii=False,
+                default=str,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        tmp.replace(target)  # atomic on the same filesystem
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+def _take_write_path(ctx: Context) -> str | None:
+    """Consume a global ``-w``/``--write`` path from the output config.
+
+    ``MacfkGroup`` strips global flags from argv before Typer dispatches the
+    command, so ``run`` must read the path from ``ctx.obj`` rather than declare
+    its own option. The config is cleared so the Renderer does not also redirect
+    the human output to the same file.
+    """
+    obj = _obj(ctx)
+    if isinstance(obj, OutputConfig) and obj.output:
+        path = obj.output
+        obj.output = None
+        return path
+    return None
+
+
 @app.command(name="run")
 def run_module(
     ctx: Context,
     module_id: str = typer.Argument(help="Module id to run."),
 ) -> None:
-    """Run a single module (read-only)."""
+    """Run a single module (read-only).
+
+    ## Examples
+
+      macfk run net_hunter
+      macfk run net_hunter -w /tmp/net_hunter.json
+
+    `-w`/`--write` writes the whole result (findings, evidence, observations,
+    gaps, warnings, errors, statistics) as raw JSON to a file. The human-friendly
+    table is still shown on stdout.
+    """
+    write_path = _take_write_path(ctx)
     out = _out(ctx)
     core = _core()
     context = {"scope": "run", "module": module_id}
-    findings, evidence, _obs, gaps, overall = _run_modules(out, core, [module_id], context)
-    raise typer.Exit(code=_render_run_result(out, f"Run: {module_id}", findings, evidence, gaps, overall))
+    result, overall = _run_module_full(out, core, module_id, context)
+    if result is None:
+        raise typer.Exit(code=EXIT_RUN_FAILED)
+    if write_path:
+        _write_run_result_json(write_path, result, overall)
+    raise typer.Exit(
+        code=_render_run_result(
+            out,
+            f"Run: {module_id}",
+            result.findings,
+            result.evidence,
+            result.collection_gaps,
+            overall,
+        )
+    )
 
 
 @app.command(name="reports")

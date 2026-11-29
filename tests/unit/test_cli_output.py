@@ -148,6 +148,112 @@ def test_output_writes_file_and_keeps_stdout_empty(monkeypatch, categorized_core
     assert len(data) == 3
 
 
+# Every ModuleResult field plus the CLI's normalized status — the stable
+# schema that downstream tools can rely on regardless of which module ran.
+MODULE_RESULT_KEYS = {
+    "module_id",
+    "module_version",
+    "started_at",
+    "completed_at",
+    "status",
+    "observations",
+    "findings",
+    "evidence",
+    "warnings",
+    "errors",
+    "collection_gaps",
+    "statistics",
+    "overall",
+}
+
+
+def _assert_complete_raw_json(out_file) -> dict:
+    """The written file is parseable, complete, and free of TUI styling."""
+    raw = out_file.read_bytes()
+    assert b"\x1b[" not in raw, "file contains ANSI escape codes"
+    for box_char in "╭╮╰╯├┤│─┬┴┼":
+        assert box_char.encode() not in raw, "file contains box-drawing characters"
+    data = json.loads(raw)
+    assert set(data) == MODULE_RESULT_KEYS, (
+        f"incomplete schema: missing={MODULE_RESULT_KEYS - set(data)} "
+        f"extra={set(data) - MODULE_RESULT_KEYS}"
+    )
+    assert data["module_id"] == "mod_a"
+    assert data["status"] == data["overall"]
+    return data
+
+
+@pytest.mark.parametrize("flag", ["-w", "--write"])
+def test_write_flag_writes_complete_raw_json(
+    monkeypatch, fake_core, tmp_path, flag
+) -> None:
+    """``macfk run <id> -w/--write <file>`` writes the whole result as raw
+    JSON; the normal human output is still shown on stdout."""
+    _use_fake(monkeypatch, fake_core)
+    out_file = tmp_path / "run.json"
+    result = runner.invoke(app, ["run", "mod_a", flag, str(out_file)])
+    assert result.exit_code == 0, result.stderr
+    assert out_file.exists()
+    assert "Findings" in result.stdout  # human table still displayed on stdout
+    assert "Run: mod_a" in result.stderr  # header/summary on stderr
+    _assert_complete_raw_json(out_file)
+
+
+def test_write_flag_findings_are_complete_objects(
+    monkeypatch, fake_core, tmp_path
+) -> None:
+    """Findings and evidence are full objects, not the summarized table rows."""
+    _use_fake(monkeypatch, fake_core)
+    out_file = tmp_path / "run.json"
+    result = runner.invoke(app, ["run", "mod_a", "-w", str(out_file)])
+    assert result.exit_code == 0, result.stderr
+    data = json.loads(out_file.read_text())
+    assert data["findings"], "expected at least one finding from the fake core"
+    finding = data["findings"][0]
+    for key in (
+        "finding_id",
+        "rule_id",
+        "title",
+        "description",
+        "severity",
+        "confidence",
+        "status",
+        "first_seen",
+        "last_seen",
+        "related_observations",
+        "evidence_references",
+        "explanation",
+        "recommended_actions",
+        "references",
+    ):
+        assert key in finding, f"finding missing {key!r}"
+    assert data["evidence"], "expected at least one evidence item"
+    assert "evidence_id" in data["evidence"][0]
+
+
+def test_write_flag_equals_form(monkeypatch, fake_core, tmp_path) -> None:
+    """``--write=<file>`` equals form writes the same complete document."""
+    _use_fake(monkeypatch, fake_core)
+    out_file = tmp_path / "run.json"
+    result = runner.invoke(app, ["run", "mod_a", f"--write={out_file}"])
+    assert result.exit_code == 0, result.stderr
+    assert out_file.exists()
+    _assert_complete_raw_json(out_file)
+
+
+def test_write_flag_creates_parent_dirs_and_leaves_no_temp_file(
+    monkeypatch, fake_core, tmp_path
+) -> None:
+    """The write is atomic and creates parent directories; no .tmp is left."""
+    _use_fake(monkeypatch, fake_core)
+    out_file = tmp_path / "nested" / "deep" / "run.json"
+    result = runner.invoke(app, ["run", "mod_a", "-w", str(out_file)])
+    assert result.exit_code == 0, result.stderr
+    assert out_file.exists()
+    assert not list(tmp_path.rglob("*.tmp"))
+    _assert_complete_raw_json(out_file)
+
+
 # ------------------------------------------------------------------ global flags before / after subcommand
 
 
