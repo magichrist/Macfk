@@ -14,9 +14,9 @@ remediation surface. Data goes to stdout; headers, summaries, progress, and
 errors go to stderr. ``--json``/``--jsonl`` produce pure machine output on
 stdout (safe to pipe into ``jq``).
 
-Global output flags (``--json``, ``--jsonl``, ``--format``, ``--output``,
-``--no-color``, ``--quiet``, ``--verbose``) work *before or after* the
-subcommand::
+Global output flags (``--json``, ``--jsonl``, ``--format``,
+``-w``/``--write``, ``--no-color``, ``--quiet``, ``--verbose``) work *before or
+after* the subcommand::
 
     macfk --json tools list
     macfk tools list --json
@@ -40,8 +40,11 @@ import typer
 from typer import Context, Option, Typer
 from typer.core import TyperGroup
 
+from core.analysis import analyse_export
+
 from macfk import __version__
 from macfk.design import TEXT_MUTED
+from macfk.progress import module_progress
 from macfk.output import (
     Column,
     OutputConfig,
@@ -407,6 +410,32 @@ def _gaps_rows(gaps: list[Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _gap_dict_row(gap: dict[str, Any]) -> dict[str, Any]:
+    """Render a collection gap that came from a JSON export (a dict, not a model)."""
+    return {
+        "resource": str(gap.get("resource") or "—"),
+        "reason": str(gap.get("reason") or ""),
+        "permission": str(gap.get("required_permission") or "—"),
+    }
+
+
+def _entity_sample(item: Any) -> str:
+    """Pick a readable sample value from a pivot entity (dict or scalar)."""
+    if isinstance(item, dict):
+        value = (
+            item.get("local")
+            or item.get("remote")
+            or item.get("process_name")
+            or item.get("path")
+            or item.get("name")
+            or item.get("bundle_id")
+            or item.get("pid")
+            or item
+        )
+        return str(value)
+    return str(item)
+
+
 EVIDENCE_COLUMNS = [
     Column("id", "EVIDENCE ID", width=18, style=severity_tone("info")),
     Column("source", "SOURCE", width=20),
@@ -511,7 +540,7 @@ def host(
       macfk scan host --severity HIGH --json
 
       # Write results to a file
-      macfk scan host --output /tmp/host-scan.json
+      macfk scan host -w /tmp/host-scan.json
 
     ## Output
 
@@ -565,7 +594,7 @@ def _scan_command(module_key: str, title: str, example: str) -> Any:
       macfk scan {module_key} --severity HIGH --json
 
       # Write results to a file
-      macfk scan {module_key} --output /tmp/scan-{module_key}.json
+      macfk scan {module_key} -w /tmp/scan-{module_key}.json
 
     ## Output
 
@@ -630,7 +659,7 @@ def _hunt_command(module_key: str, title: str, example: str) -> Any:
       macfk hunt {module_key} --severity HIGH --json
 
       # Write results to a file
-      macfk hunt {module_key} --output /tmp/{module_key}.json
+      macfk hunt {module_key} -w /tmp/{module_key}.json
 
     ## Output
 
@@ -668,7 +697,7 @@ def inspect_process(
 
       macfk inspect process 1234
       macfk inspect process syslogd --json
-      macfk inspect process "My App" --output /tmp/process.json
+      macfk inspect process "My App" -w /tmp/process.json
 
     ## Output
 
@@ -698,7 +727,7 @@ def inspect_file(
 
       macfk inspect file /usr/bin/syslogd
       macfk inspect file /tmp/suspicious --json
-      macfk inspect file ~/Downloads/unknown.app --output /tmp/file.json
+      macfk inspect file ~/Downloads/unknown.app -w /tmp/file.json
 
     ## Output
 
@@ -732,7 +761,7 @@ def inspect_connection(
 
       macfk inspect connection 192.168.1.50:443
       macfk inspect connection 127.0.0.1:631 --json
-      macfk inspect connection [::1]:5432 --output /tmp/conn.json
+      macfk inspect connection [::1]:5432 -w /tmp/conn.json
 
     ## Output
 
@@ -780,7 +809,7 @@ def _monitor_command(module_key: str, title: str) -> Any:
 
       macfk monitor {module_key}
       macfk monitor {module_key} --json
-      macfk monitor {module_key} --output /tmp/{module_key}-monitor.json
+      macfk monitor {module_key} -w /tmp/{module_key}-monitor.json
 
     ## Output
 
@@ -831,7 +860,7 @@ def _collect_command(module_key: str, title: str, requires_case: bool) -> Any:
 
       macfk collect {module_key}{' --case CASE-001' if requires_case else ''}
       macfk collect {module_key}{' --case CASE-001' if requires_case else ''} --json
-      macfk collect {module_key}{' --case CASE-001' if requires_case else ''} --output /tmp/collect.json
+      macfk collect {module_key}{' --case CASE-001' if requires_case else ''} -w /tmp/collect.json
 
     ## Output
 
@@ -901,7 +930,7 @@ def findings_list(
       macfk findings list
       macfk findings list --severity HIGH --status new
       macfk findings list --module proc_hunter --search unsigned --json
-      macfk findings list --limit 10 --output /tmp/findings.json
+      macfk findings list --limit 10 -w /tmp/findings.json
 
     ## Output
 
@@ -926,7 +955,7 @@ def findings_show(
 
       macfk findings show finding:abc123
       macfk findings show f1 --json
-      macfk findings show f1 --output /tmp/finding.json
+      macfk findings show f1 -w /tmp/finding.json
 
     ## Output
 
@@ -944,7 +973,6 @@ def findings_show(
     data = _finding_row(finding)
     data["description"] = finding.description
     data["evidence_references"] = list(finding.evidence_references)
-    data["recommended_actions"] = list(finding.recommended_actions)
     out.mapping(data, title=f"Finding: {finding_id}")
     raise typer.Exit(code=EXIT_SUCCESS)
 
@@ -1037,7 +1065,7 @@ def cases_list(ctx: Context) -> None:
 
       macfk cases list
       macfk cases list --json
-      macfk cases list --output /tmp/cases.json
+      macfk cases list -w /tmp/cases.json
 
     ## Output
 
@@ -1102,11 +1130,11 @@ def cases_export(
     ## Examples
 
       macfk cases export CASE-001
-      macfk cases export CASE-001 --json --output /tmp/case-001.json
+      macfk cases export CASE-001 --json -w /tmp/case-001.json
 
     ## Output
 
-      Exported case data goes to stdout (or to --output). Progress and summaries go to stderr.
+      Exported case data goes to stdout (or to -w). Progress and summaries go to stderr.
 
     ## Exit codes
 
@@ -1169,12 +1197,12 @@ def report_host(
     ## Examples
 
       macfk report host
-      macfk report host --format html --output /tmp/host.html
+      macfk report host --format html -w /tmp/host.html
       macfk report host --json
 
     ## Output
 
-      Report bytes go to stdout (or to --output). Progress and summaries go to stderr.
+      Report bytes go to stdout (or to -w). Progress and summaries go to stderr.
 
     ## Exit codes
 
@@ -1193,12 +1221,12 @@ def report_security(
     ## Examples
 
       macfk report security
-      macfk report security --format markdown --output /tmp/security.md
+      macfk report security --format markdown -w /tmp/security.md
       macfk report security --json
 
     ## Output
 
-      Report bytes go to stdout (or to --output). Progress and summaries go to stderr.
+      Report bytes go to stdout (or to -w). Progress and summaries go to stderr.
 
     ## Exit codes
 
@@ -1218,18 +1246,18 @@ def report_incident(
     ## Examples
 
       macfk report incident CASE-001
-      macfk report incident CASE-001 --format html --output /tmp/incident.html
+      macfk report incident CASE-001 --format html -w /tmp/incident.html
       macfk report incident CASE-001 --json
 
     ## Output
 
-      Report bytes go to stdout (or to --output). Progress and summaries go to stderr.
+      Report bytes go to stdout (or to -w). Progress and summaries go to stderr.
 
     ## Exit codes
 
       0 success · 4 not found
     """
-    _report_generic(ctx, "incident", f"Incident Report: {case_id}", fmt, output, case_id=case_id)
+    _report_generic(ctx, "incident", f"Incident Report: {case_id}", fmt, case_id=case_id)
 
 
 @report_app.command(name="forensic")
@@ -1237,25 +1265,24 @@ def report_forensic(
     ctx: Context,
     case_id: str = typer.Argument(help="Case id for the forensic report."),
     fmt: str | None = Option(None, "--format", help="Report format: html, json, jsonl, markdown, csv."),
-    output: str | None = Option(None, "--output", help="Write report to file instead of stdout."),
 ) -> None:
     """Forensic collection report for a case.
 
     ## Examples
 
       macfk report forensic CASE-001
-      macfk report forensic CASE-001 --format json --output /tmp/forensic.json
+      macfk report forensic CASE-001 --format json -w /tmp/forensic.json
       macfk report forensic CASE-001 --csv
 
     ## Output
 
-      Report bytes go to stdout (or to --output). Progress and summaries go to stderr.
+      Report bytes go to stdout (or to -w). Progress and summaries go to stderr.
 
     ## Exit codes
 
       0 success · 4 not found
     """
-    _report_generic(ctx, "forensic", f"Forensic Collection Report: {case_id}", fmt, output, case_id=case_id)
+    _report_generic(ctx, "forensic", f"Forensic Collection Report: {case_id}", fmt, case_id=case_id)
 
 
 def _report_generic(
@@ -1263,7 +1290,6 @@ def _report_generic(
     report_key: str,
     title: str,
     fmt: str | None,
-    output: str | None,
     case_id: str | None = None,
 ) -> None:
     out = _out(ctx)
@@ -1273,10 +1299,7 @@ def _report_generic(
         _fail(out, f"unknown report type {report_type!r}", code=EXIT_NOT_FOUND)
     payload = asyncio.run(core.build_report(report_type, title))
     text = payload.decode("utf-8", errors="replace")
-    if output:
-        Path(output).write_bytes(payload)
-        out.success(f"wrote {output}")
-        raise typer.Exit(code=EXIT_SUCCESS)
+    # A global -w/--write is already redirected by the Renderer.
     # Honour --format for text-based reports; build_report returns bytes already.
     if out.config.fmt is OutputFormat.JSON:
         try:
@@ -1331,7 +1354,7 @@ def tools_list(
 
       macfk tools list
       macfk tools list --category Processes --json
-      macfk tools list --output /tmp/tools.json
+      macfk tools list -w /tmp/tools.json
 
     ## Output
 
@@ -1356,7 +1379,7 @@ def tools_info(
 
       macfk tools info proc_hunter
       macfk tools info net_hunter --json
-      macfk tools info hardening_audit --output /tmp/tool.json
+      macfk tools info hardening_audit -w /tmp/tool.json
 
     ## Output
 
@@ -1397,7 +1420,7 @@ def tools_doctor(ctx: Context) -> None:
 
       macfk tools doctor
       macfk tools doctor --json
-      macfk tools doctor --output /tmp/doctor.json
+      macfk tools doctor -w /tmp/doctor.json
 
     ## Output
 
@@ -1493,12 +1516,13 @@ def _run_module_full(
     out: Renderer, core: Any, module_id: str, context: dict[str, Any]
 ) -> tuple[Any | None, str]:
     """Run one module and return its complete ModuleResult (or None on failure)."""
-    out.progress(f"running {module_id} …")
-    try:
-        result = asyncio.run(core.run_module(module_id, context=dict(context)))
-    except Exception as exc:  # module failure must not crash the CLI
-        out.error(f"module {module_id}: {exc}")
-        return None, "error"
+    show_progress = not out.config.is_machine and not out.config.quiet
+    with module_progress(module_id, enabled=show_progress):
+        try:
+            result = asyncio.run(core.run_module(module_id, context=dict(context)))
+        except Exception as exc:  # module failure must not crash the CLI
+            out.error(f"module {module_id}: {exc}")
+            return None, "error"
     status = _scalar(result.status)
     if status == "FAILED" or status == "error":
         overall = "failed"
@@ -1509,25 +1533,12 @@ def _run_module_full(
     return result, overall
 
 
-def _write_run_result_json(path: str, result: Any, overall: str) -> None:
-    """Write the *whole* module result as raw JSON (no TUI, no styling).
+def _write_json_atomic(path: str, payload: Any) -> None:
+    """Write ``payload`` as raw JSON (no TUI, no styling), atomically.
 
-    The document is a direct ``ModuleResult.model_dump(mode="json")``, so its
-    schema is identical for every module and stays in sync with the shared
-    contract: metadata, status, findings, evidence, observations, collection
-    gaps, warnings, errors, and statistics are all included in full. ``overall``
-    is the CLI's normalized status, uppercased to match ``status``.
-
-    Output is deterministic (sorted keys) and the file is written atomically so
-    downstream tools never observe a partially written document.
+    Deterministic (sorted keys) so downstream tools get stable, diff-friendly
+    output and never observe a partially written document.
     """
-    payload = (
-        result.model_dump(mode="json")
-        if hasattr(result, "model_dump")
-        else dict(result)
-    )
-    payload["overall"] = overall.upper()
-
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(f"{target.name}.{os.getpid()}.tmp")
@@ -1547,6 +1558,24 @@ def _write_run_result_json(path: str, result: Any, overall: str) -> None:
     finally:
         if tmp.exists():
             tmp.unlink()
+
+
+def _write_run_result_json(path: str, result: Any, overall: str) -> None:
+    """Write the *whole* module result as raw JSON (no TUI, no styling).
+
+    The document is a direct ``ModuleResult.model_dump(mode="json")``, so its
+    schema is identical for every module and stays in sync with the shared
+    contract: metadata, status, findings, evidence, observations, collection
+    gaps, warnings, errors, and statistics are all included in full. ``overall``
+    is the CLI's normalized status, uppercased to match ``status``.
+    """
+    payload = (
+        result.model_dump(mode="json")
+        if hasattr(result, "model_dump")
+        else dict(result)
+    )
+    payload["overall"] = overall.upper()
+    _write_json_atomic(path, payload)
 
 
 def _take_write_path(ctx: Context) -> str | None:
@@ -1637,7 +1666,7 @@ def config(ctx: Context) -> None:
 
       macfk config
       macfk config --json
-      macfk config --output /tmp/config.json
+      macfk config -w /tmp/config.json
 
     ## Output
 
@@ -1666,6 +1695,170 @@ def config(ctx: Context) -> None:
         return
     out.header("Configuration")
     out.mapping(data, title="Configuration")
+    raise typer.Exit(code=EXIT_SUCCESS)
+
+
+# --------------------------------------------------------------------------- analyse
+
+
+@app.command(name="analyse")
+def analyse(
+    ctx: Context,
+    file: str = typer.Argument(help="Exported module-result JSON file to analyse."),
+) -> None:
+    """Analyse an exported module-result JSON file.
+
+    Reads the complete export written by ``macfk run <id> -w <file>`` and
+    produces a risk summary, severity breakdown, ranked findings, and rule
+    grouping. Nothing is collected from the live system.
+
+    ## Examples
+
+      macfk analyse /tmp/net_hunter.json
+      macfk analyse /tmp/net_hunter.json --json
+      macfk analyse /tmp/net_hunter.json -w /tmp/analysis.json
+
+    ## Output
+
+      Analysis goes to stdout. Progress and summaries go to stderr.
+
+    ## Exit codes
+
+      0 success · 2 invalid input
+    """
+    write_path = _take_write_path(ctx)
+    out = _out(ctx)
+
+    path = Path(file)
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        _fail(out, f"cannot read {file}: {exc}", code=EXIT_INVALID)
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        _fail(out, f"not valid JSON: {file}: {exc}", code=EXIT_INVALID)
+    if not isinstance(payload, dict) or "findings" not in payload:
+        _fail(out, f"not a macfk module-result export: {file}", code=EXIT_INVALID)
+
+    analysis = analyse_export(
+        payload,
+        source_file=str(path),
+        analysed_at=datetime.now(UTC).isoformat(),
+    )
+    if write_path:
+        _write_json_atomic(write_path, analysis)
+
+    if out.config.fmt is OutputFormat.JSON:
+        out.json(analysis)
+        raise typer.Exit(code=EXIT_SUCCESS)
+
+    out.header(f"Analysis: {path.name}")
+    assessment = analysis["assessment"]
+    out.summary(
+        f"{assessment['priority']} priority ({assessment['score']}/100) — "
+        + "; ".join(assessment["reasons"]),
+        severity_tone(assessment["priority"].lower())
+        if assessment["priority"] != "NONE"
+        else TEXT_MUTED,
+    )
+
+    # Supporting evidence: the actual observations behind the findings.
+    evidence_rows: list[dict[str, Any]] = []
+    for finding in analysis["findings"]:
+        for obs in finding["supporting_observations"]:
+            evidence_rows.append(
+                {
+                    "finding": str(finding.get("finding_id") or ""),
+                    "kind": obs.get("kind"),
+                    "identifier": obs.get("object_identifier"),
+                    "path": obs.get("path") or obs.get("process_name") or "—",
+                    "signed": "signed" if obs.get("signed") is True else ("UNSIGNED" if obs.get("signed") is False else "—"),
+                    "sha256": str(obs.get("sha256")) if obs.get("sha256") else "—",
+                }
+            )
+    if evidence_rows:
+        out.rows(
+            evidence_rows,
+            [
+                Column("finding", "FINDING", width=13, style=severity_tone("info")),
+                Column("kind", "TYPE", width=16),
+                Column("identifier", "IDENTIFIER", width=30),
+                Column("path", "PATH / PROCESS", width=46),
+                Column("signed", "SIGNED", width=10),
+                Column("sha256", "SHA-256", width=14),
+            ],
+            title="Supporting evidence",
+            wrap=True,
+        )
+
+    # Reusable pivots for follow-up hunting.
+    entity_rows = [
+        {
+            "category": category,
+            "count": data["count"],
+            "sample": ", ".join(_entity_sample(item) for item in data["items"][:3])
+            + (" …" if data["truncated"] else ""),
+        }
+        for category, data in analysis["entities"].items()
+        if data["count"]
+    ]
+    if entity_rows:
+        out.rows(
+            entity_rows,
+            [
+                Column("category", "PIVOT TYPE", width=18, style=severity_tone("info")),
+                Column("count", "COUNT", width=8),
+                Column("sample", "SAMPLE VALUES", width=48),
+            ],
+            title="Key entities (pivots)",
+            wrap=True,
+        )
+
+    # Chronology.
+    timeline = analysis["timeline"]
+    if timeline["events"]:
+        out.rows(
+            [
+                {
+                    "time": event.get("timestamp") or "—",
+                    "type": event.get("type"),
+                    "detail": event.get("title") or event.get("id") or "—",
+                }
+                for event in timeline["events"][:50]
+            ],
+            [
+                Column("time", "TIMESTAMP", width=30),
+                Column("type", "TYPE", width=12),
+                Column("detail", "EVENT", width=70),
+            ],
+            title=f"Timeline ({timeline['count']} event(s)"
+            + (", first 50 shown" if timeline["truncated"] else "")
+            + ")",
+            wrap=True,
+        )
+
+    # Collection coverage — what the analyst must not over-interpret.
+    coverage = analysis["coverage"]
+    out.summary(
+        f"Coverage: {'complete' if coverage['complete'] else 'INCOMPLETE'} — "
+        f"{coverage['statistics'] and len(coverage['statistics']) or 0} statistic group(s), "
+        f"{len(coverage['collection_gaps'])} gap(s), {len(coverage['errors'])} error(s)",
+        TEXT_MUTED if coverage["complete"] else severity_tone("high"),
+    )
+    if coverage["collection_gaps"]:
+        out.rows(
+            [_gap_dict_row(g) for g in coverage["collection_gaps"]],
+            GAPS_COLUMNS,
+            title="Collection gaps",
+            wrap=True,
+        )
+    for warning in coverage["warnings"]:
+        out.warning(warning)
+    for error in coverage["errors"]:
+        out.error(error)
+    out.summary(coverage["interpretation"], TEXT_MUTED)
+
     raise typer.Exit(code=EXIT_SUCCESS)
 
 

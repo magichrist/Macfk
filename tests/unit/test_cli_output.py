@@ -133,14 +133,14 @@ def test_machine_format_suppresses_stderr(monkeypatch, categorized_core) -> None
     assert result.stderr == "", result.stderr
 
 
-# ------------------------------------------------------------------ --output
+# ------------------------------------------------------------------ -w / --write (global)
 
 
-def test_output_writes_file_and_keeps_stdout_empty(monkeypatch, categorized_core, tmp_path) -> None:
-    """``--output`` writes to file; stdout stays empty, confirmation on stderr."""
+def test_write_writes_file_and_keeps_stdout_empty(monkeypatch, categorized_core, tmp_path) -> None:
+    """Global ``-w`` writes to file; stdout stays empty."""
     _use_fake(monkeypatch, categorized_core)
     out_file = tmp_path / "tools.json"
-    result = runner.invoke(app, ["tools", "list", "--json", "--output", str(out_file)])
+    result = runner.invoke(app, ["tools", "list", "--json", "-w", str(out_file)])
     assert result.exit_code == 0, result.stderr
     assert result.stdout == ""
     assert out_file.exists()

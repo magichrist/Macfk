@@ -18,7 +18,7 @@ Global flags (work before OR after the subcommand):
   --json      JSON output on stdout
   --jsonl     JSONL output on stdout (streams)
   --format F  csv | plain | markdown | html
-  --output F  write result to file instead of stdout
+  -w F  write result to file instead of stdout
   --no-color  suppress ANSI
   --quiet     suppress headers/summaries on stderr
   --verbose   full detail columns
@@ -117,7 +117,7 @@ Use these exact names everywhere they apply:
 | `--until` | End of time window | ISO timestamp |
 | `--limit` | Max rows | integer, 0 = all |
 | `--format` | Output format | json, jsonl, csv, plain, markdown, html |
-| `--output` | Output file path | /path/to/file |
+| `-w` | Output file path | /path/to/file |
 | `--case` | Case identifier | CASE-001 |
 | `--all-users` | Include all users | boolean flag |
 | `--path` | Filesystem path | /Users/... |
@@ -146,7 +146,7 @@ Use these exact names everywhere they apply:
 - `--format csv`: CSV with header row on stdout.
 - `--format plain`: tab-separated on stdout.
 
-### 3.5 `--output <file>`
+### 3.5 `-w <file>`
 - Write result to file instead of stdout. Stdout stays empty; a confirmation
   goes to stderr.
 
@@ -169,21 +169,21 @@ Use these exact names everywhere they apply:
 ### `macfk scan host`
 **Purpose:** General host security assessment.
 **Args:** none required.
-**Flags:** `--severity`, `--limit`, `--format`, `--output`.
+**Flags:** `--severity`, `--limit`, `--format`, `-w`.
 **Output:** Table of posture checks + high-priority findings.
 **Exit:** 0 on success.
 
 ### `macfk hunt persistence --all-users`
 **Purpose:** Investigate persistence mechanisms across all users.
 **Args:** none.
-**Flags:** `--all-users`, `--severity`, `--limit`, `--format`, `--output`.
+**Flags:** `--all-users`, `--severity`, `--limit`, `--format`, `-w`.
 **Output:** Table of persistence items (launch agents, login items, etc.).
 **Exit:** 0 on success.
 
 ### `macfk inspect process 1234`
 **Purpose:** Deep-dive on a process.
 **Args:** `<pid\|name>` (required).
-**Flags:** `--format`, `--output`.
+**Flags:** `--format`, `-w`.
 **Output:** Process detail: PID, user, path, signature, parent, children,
 open files, network connections, related findings.
 **Exit:** 0 on success, 4 if process not found.
@@ -192,7 +192,7 @@ open files, network connections, related findings.
 **Purpose:** List findings in the alert queue.
 **Args:** none.
 **Flags:** `--severity`, `--status`, `--module`, `--source`, `--search`,
-`--limit`, `--format`, `--output`.
+`--limit`, `--format`, `-w`.
 **Output:** Table: severity, confidence, status, module, rule, title, first
 seen.
 **Exit:** 0 on success.
@@ -200,7 +200,7 @@ seen.
 ### `macfk findings show <id>`
 **Purpose:** Full finding detail with evidence.
 **Args:** `<id>` (required).
-**Flags:** `--format`, `--output`.
+**Flags:** `--format`, `-w`.
 **Output:** Finding fields + evidence references + related entities +
 recommended actions.
 **Exit:** 0 on success, 4 if not found.
@@ -208,22 +208,22 @@ recommended actions.
 ### `macfk collect triage --case CASE-001`
 **Purpose:** Quick triage bundle for incident response.
 **Args:** none.
-**Flags:** `--case` (required), `--format`, `--output`.
+**Flags:** `--case` (required), `--format`, `-w`.
 **Output:** Summary of collected artifacts.
 **Exit:** 0 on success.
 
 ### `macfk report incident CASE-001 --format html`
 **Purpose:** Generate an investigation report.
 **Args:** `<case-id>` (required).
-**Flags:** `--format` (html, json, jsonl, markdown, csv), `--output`.
-**Output:** Report bytes written to `--output` or stdout.
+**Flags:** `--format` (html, json, jsonl, markdown, csv), `-w`.
+**Output:** Report bytes written to `-w` or stdout.
 **Exit:** 0 on success.
 
 ### `macfk tools list`
 **Purpose:** List all tools grouped by category (no internal module IDs
 exposed as primary UI).
 **Args:** none.
-**Flags:** `--category`, `--format`, `--output`.
+**Flags:** `--category`, `--format`, `-w`.
 **Output:** Table grouped by: Processes, Network, Malware, Persistence,
 Privacy, Forensics, System Security.
 **Exit:** 0 on success.
@@ -231,7 +231,7 @@ Privacy, Forensics, System Security.
 ### `macfk tools info <id>`
 **Purpose:** Tool detail.
 **Args:** `<id>` (required).
-**Flags:** `--format`, `--output`.
+**Flags:** `--format`, `-w`.
 **Output:** Description, permissions required, outputs, last execution,
 collection gaps.
 **Exit:** 0 on success, 4 if not found.
@@ -239,14 +239,14 @@ collection gaps.
 ### `macfk tools doctor`
 **Purpose:** Health check.
 **Args:** none.
-**Flags:** `--format`, `--output`.
+**Flags:** `--format`, `-w`.
 **Output:** Module health, DB integrity, permission snapshot.
 **Exit:** 0 on success, 1 if unhealthy.
 
 ### `macfk config`
 **Purpose:** Effective paths and palette (no secrets).
 **Args:** none.
-**Flags:** `--format`, `--output`.
+**Flags:** `--format`, `-w`.
 **Output:** version, modules_dir, default_db, palette colors.
 **Exit:** 0 on success.
 
@@ -277,7 +277,7 @@ Options:
   --severity TEXT   Filter by severity (INFO, LOW, MEDIUM, HIGH, CRITICAL).
   --limit INTEGER   Max rows; 0 = all.  [default: 50]
   --format TEXT     Output format: json, jsonl, csv, plain, markdown, html.
-  --output PATH     Write result to file instead of stdout.
+  -w PATH     Write result to file instead of stdout.
   --no-color        Suppress ANSI styling.
   --quiet           Suppress headers and summaries on stderr.
   --help            Show this message and exit.

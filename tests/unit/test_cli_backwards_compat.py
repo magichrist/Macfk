@@ -94,7 +94,7 @@ def test_run_alias(monkeypatch, fake_core) -> None:
     result = runner.invoke(app, ["run", "mod_a"])
     assert result.exit_code == 0, result.stderr
     assert "Deprecated" not in result.stderr
-    assert "running mod_a" in result.stderr
+    assert "Run: mod_a" in result.stderr
 
 
 def test_findings_alias(monkeypatch, fake_core) -> None:

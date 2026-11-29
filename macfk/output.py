@@ -260,8 +260,15 @@ class Renderer:
         *,
         title: str | None = None,
         caption: str | None = None,
+        wrap: bool = False,
     ) -> None:
-        """Emit tabular data in the configured format."""
+        """Emit tabular data in the configured format.
+
+        ``wrap=True`` (or global ``--verbose``) shows the full value of every
+        cell, wrapping long text instead of clipping it with an ellipsis. This
+        matters for paths, hashes and entity identifiers where a truncated
+        value is not usable evidence.
+        """
         data = [dict(row) for row in rows]
         if self.config.fmt is OutputFormat.JSON:
             self.json(data)
@@ -288,13 +295,14 @@ class Renderer:
             show_lines=False,
             pad_edge=False,
         )
+        full_text = wrap or self.config.verbose
         for column in columns:
             table.add_column(
                 column.header,
                 style=column.style,
-                max_width=column.width,
-                overflow="ellipsis",
-                no_wrap=column.width is not None,
+                max_width=None if full_text else column.width,
+                overflow="fold" if full_text else "ellipsis",
+                no_wrap=not full_text and column.width is not None,
             )
         for row in data:
             cells: list[Text] = []
@@ -302,7 +310,7 @@ class Renderer:
                 value = row.get(column.key)
                 text = column.fmt(value) if column.fmt else plain(value)
                 if (
-                    not self.config.verbose
+                    not full_text
                     and column.width
                     and len(text) > column.width
                 ):

@@ -154,7 +154,7 @@ def test_run_executes_module_without_deprecation() -> None:
     """``macfk run <id>`` executes the module and emits no deprecation hint."""
     result = runner.invoke(app, ["run", "device_hunter"])
     assert "Deprecated" not in result.stderr, result.stderr
-    assert "running device_hunter" in result.stderr
+    assert "Run: device_hunter" in result.stderr
 
 
 def test_run_unknown_module_exits_nonzero_no_hint() -> None:

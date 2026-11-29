@@ -142,7 +142,7 @@ deprecation hint pointing to the new command:
 | Requirement | Specification |
 |-------------|---------------|
 | Excellent `--help` | Every command has a help string + a `## Examples` section with concrete invocations. |
-| Consistent argument naming | `--severity`, `--status`, `--module`, `--source`, `--search`, `--since`, `--until`, `--limit`, `--format`, `--output`, `--case`, `--all-users`. |
+| Consistent argument naming | `--severity`, `--status`, `--module`, `--source`, `--search`, `--since`, `--until`, `--limit`, `--format`, `-w`, `--case`, `--all-users`. |
 | Shell completion | Typer/bash/zsh/fish completion registered via `typer` completion. |
 | JSON output | `--json` produces pure JSON on stdout. |
 | JSONL output | `--jsonl` produces newline-delimited JSON on stdout (for streams/findings). |
@@ -160,7 +160,7 @@ deprecation hint pointing to the new command:
 - `macfk <cmd> --json` → pure JSON array/object on stdout, nothing on stderr.
 - `macfk <cmd> --jsonl` → one JSON object per line on stdout.
 - `macfk <cmd> --format csv|plain|markdown|html` → chosen format on stdout.
-- `macfk <cmd> --output <file>` → write to file instead of stdout.
+- `macfk <cmd> -w <file>` → write to file instead of stdout.
 
 ### 2.5 Files to create/modify
 
