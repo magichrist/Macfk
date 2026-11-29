@@ -86,11 +86,23 @@ def _as_list(value: Any) -> list[Any]:
     return [value]
 
 
+def _name_of(value: Any) -> Any:
+    """Accept either a plain process name or a nested identity dict."""
+    if isinstance(value, dict):
+        return value.get("name")
+    return value
+
+
 def _dedupe(items: list[Any]) -> list[Any]:
     seen: set[str] = set()
     out: list[Any] = []
     for item in items:
-        key = repr(item)
+        if isinstance(item, dict) and item.get("name") is not None:
+            # One process identity per (name, pid), regardless of which
+            # subsystem or event carried it.
+            key = repr(("process", item.get("name"), item.get("pid")))
+        else:
+            key = repr(item)
         if key not in seen:
             seen.add(key)
             out.append(item)
@@ -200,7 +212,42 @@ def summarize_observation(obs: dict[str, Any]) -> dict[str, Any]:
                 "time": session.get("time"),
             }
         )
+    elif kind in {"log_event", "event", "log_entry"}:
+        # Unified Log and other event sources carry their facts in flat attrs
+        # plus nested identity objects. Surface them instead of leaving every
+        # evidence/pivot column empty for this very common observation type.
+        proc = attrs.get("process_identity") or {}
+        user = attrs.get("user_identity") or {}
+        obj = attrs.get("object_identity") or {}
+        summary.update(
+            {
+                "event_type": attrs.get("event_type") or obj.get("event_type"),
+                "message": attrs.get("message"),
+                "pid": attrs.get("pid") if attrs.get("pid") is not None else proc.get("pid"),
+                "process_name": _name_of(attrs.get("process")) or proc.get("name"),
+                "process_path": attrs.get("process_path") or proc.get("path"),
+                "uid": attrs.get("uid") if attrs.get("uid") is not None else user.get("uid"),
+                "user": attrs.get("user") or user.get("username"),
+                "subsystem": attrs.get("subsystem") or obj.get("subsystem"),
+                "category": attrs.get("category") or obj.get("category"),
+                "start_time": proc.get("start_time"),
+            }
+        )
     else:
+        # Unknown object types still have facts worth showing. Pull out the
+        # common scalar/identity fields before keeping the full attributes.
+        proc = attrs.get("process_identity") or {}
+        user = attrs.get("user_identity") or {}
+        summary.update(
+            {
+                "message": attrs.get("message"),
+                "pid": attrs.get("pid") if attrs.get("pid") is not None else proc.get("pid"),
+                "process_name": _name_of(attrs.get("process")) or proc.get("name"),
+                "path": attrs.get("path"),
+                "uid": attrs.get("uid") if attrs.get("uid") is not None else user.get("uid"),
+                "user": attrs.get("user") or user.get("username"),
+            }
+        )
         summary["attributes"] = attrs
     return summary
 
@@ -241,8 +288,22 @@ def _entity_keys(summary: dict[str, Any]) -> dict[str, list[Any]]:
                 "team_id": summary.get("team_id"),
             }
         )
+    if summary["kind"] in {"log_event", "event", "log_entry"} and summary.get(
+        "process_name"
+    ):
+        buckets["processes"].append(
+            {
+                "pid": summary.get("pid"),
+                "name": summary.get("process_name"),
+                "path": summary.get("process_path"),
+                "user": summary.get("user"),
+                "subsystem": summary.get("subsystem"),
+            }
+        )
     if summary.get("user"):
         buckets["users"].append(summary["user"])
+    elif summary.get("uid") is not None:
+        buckets["users"].append(f"UID {summary['uid']}")
     if summary.get("local_port") or summary.get("remote_port"):
         buckets["network"].append(
             {
@@ -340,6 +401,7 @@ def analyse_export(
                 "type": "finding",
                 "id": finding.get("finding_id"),
                 "title": finding.get("title"),
+                "detail": finding.get("description") or finding.get("explanation"),
                 "severity": _enum_value(finding.get("severity")),
                 "rule_id": finding.get("rule_id"),
                 "source": "finding",
@@ -352,7 +414,10 @@ def analyse_export(
                     "type": "observation",
                     "id": summary.get("observation_id"),
                     "title": summary.get("object_identifier"),
+                    "detail": summary.get("message") or summary.get("path"),
+                    "actor": summary.get("process_name") or summary.get("user"),
                     "kind": summary.get("kind"),
+                    "event_type": summary.get("event_type"),
                     "source": summary.get("source"),
                     "related_finding": finding.get("finding_id"),
                 }
@@ -436,7 +501,14 @@ def analyse_export(
 
     assessment_reasons: list[str] = []
     if enriched_findings:
-        assessment_reasons.append(f"{len(enriched_findings)} finding(s) require triage")
+        breakdown = ", ".join(
+            f"{count} {sev}"
+            for sev, count in severity_counts.most_common()
+            if count
+        )
+        assessment_reasons.append(
+            f"{len(enriched_findings)} finding(s) recorded ({breakdown})"
+        )
     if unsigned_count:
         assessment_reasons.append(f"{unsigned_count} finding(s) involve unsigned artifacts")
     if missing_count:
@@ -497,8 +569,8 @@ def analyse_export(
             "warnings": warnings,
             "statistics": payload.get("statistics") or {},
             "interpretation": (
-                "Absence of findings is not evidence of absence. Review collection gaps "
-                "and errors before drawing conclusions about what did NOT happen."
+                "Absence of findings does not establish absence of activity; conclusions "
+                "are bounded by the collection gaps and errors recorded above."
             ),
         },
     }

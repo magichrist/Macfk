@@ -32,6 +32,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -419,9 +420,60 @@ def _gap_dict_row(gap: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_ISO_TS_RE = re.compile(
+    r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?"
+)
+
+
+def _short_timestamp(value: Any) -> str:
+    """Render an ISO timestamp compactly: ``11-29 19:22:39.014``."""
+    text = str(value or "")
+    if not text:
+        return "—"
+    match = _ISO_TS_RE.search(text)
+    raw = match.group(0) if match else text
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return raw
+    short = dt.strftime("%m-%d %H:%M:%S")
+    if dt.microsecond:
+        short += f".{dt.microsecond // 1000:03d}"
+    return short
+
+
+def _compact_identifier(value: Any) -> str:
+    """Shorten ISO timestamps embedded in identifiers such as object ids."""
+    return _ISO_TS_RE.sub(lambda m: _short_timestamp(m.group(0)), str(value or ""))
+
+
+def _short_evidence(ref: Any, module_id: str | None = None) -> str:
+    """Drop the leading module id from an evidence reference for compact tables.
+
+    ``log_hunter:unified_log:tcc_change:pid627`` becomes
+    ``unified_log:tcc_change:pid627``. The full reference stays intact in the
+    analysis JSON export; only human tables are shortened. The module id is
+    matched when available, otherwise the first module-style segment is
+    stripped so exports from any module render consistently.
+    """
+    text = str(ref or "")
+    if module_id and text.startswith(f"{module_id}:"):
+        return text[len(module_id) + 1 :]
+    parts = text.split(":", 2)
+    if (
+        len(parts) == 3
+        and re.fullmatch(r"[a-z][a-z0-9_]*", parts[0] or "")
+        and "/" not in parts[0]
+    ):
+        return f"{parts[1]}:{parts[2]}"
+    return text
+
+
 def _entity_sample(item: Any) -> str:
     """Pick a readable sample value from a pivot entity (dict or scalar)."""
     if isinstance(item, dict):
+        if item.get("name") and item.get("pid") is not None:
+            return f"{item['name']} (PID {item['pid']})"
         value = (
             item.get("local")
             or item.get("remote")
@@ -1763,34 +1815,95 @@ def analyse(
         else TEXT_MUTED,
     )
 
+    # Findings: the recorded facts, ranked. No advice, no triage queue.
+    # Column set follows the available screen width so tables stay readable.
+    width = out.width
+    roomy = width >= 140
+    medium = width >= 80
+    module_id = str((analysis.get("source") or {}).get("module_id") or "")
+    if analysis["findings"]:
+        out.rows(
+            [
+                {
+                    "severity": _scalar(f.get("severity")),
+                    "rule": f.get("rule_id") or "—",
+                    "title": f.get("title") or "—",
+                    "detail": " ".join(
+                        str(f.get("description") or f.get("explanation") or "").split()
+                    )
+                    or "—",
+                    "observations": len(f.get("related_observations") or []),
+                    "seen": _short_timestamp(f.get("first_seen")),
+                    "evidence": ", ".join(
+                        _short_evidence(ref, module_id)
+                        for ref in (f.get("evidence_references") or [])
+                    )
+                    or "—",
+                }
+                for f in analysis["findings"]
+            ],
+            [
+                Column("severity", "SEV", width=10, style=severity_tone("info")),
+                Column("rule", "RULE", width=18, wrap_at=True, style=severity_tone("info")),
+                Column("title", "FINDING", width=32),
+                *([Column("detail", "DETAIL", width=72)] if roomy else []),
+                Column("observations", "OBS", width=7),
+                Column("seen", "SEEN", width=20),
+                *([Column("evidence", "EVIDENCE", width=44)] if medium else []),
+            ],
+            title="Findings",
+            wrap=True,
+        )
+
     # Supporting evidence: the actual observations behind the findings.
     evidence_rows: list[dict[str, Any]] = []
     for finding in analysis["findings"]:
         for obs in finding["supporting_observations"]:
+            actor = obs.get("process_name") or obs.get("user")
+            if obs.get("pid") is not None:
+                actor = f"{actor} ({obs['pid']})" if actor else f"PID {obs['pid']}"
+            detail = (
+                obs.get("message")
+                or obs.get("path")
+                or obs.get("event_type")
+                or "—"
+            )
             evidence_rows.append(
                 {
-                    "finding": str(finding.get("finding_id") or ""),
-                    "kind": obs.get("kind"),
-                    "identifier": obs.get("object_identifier"),
-                    "path": obs.get("path") or obs.get("process_name") or "—",
-                    "signed": "signed" if obs.get("signed") is True else ("UNSIGNED" if obs.get("signed") is False else "—"),
-                    "sha256": str(obs.get("sha256")) if obs.get("sha256") else "—",
+                    "finding": str(
+                        finding.get("rule_id") or finding.get("title") or "—"
+                    ),
+                    "kind": obs.get("event_type") or obs.get("kind"),
+                    "identifier": _compact_identifier(obs.get("object_identifier")),
+                    "actor": actor or "—",
+                    "detail": " ".join(str(detail).split()),
+                    "signed": "signed" if obs.get("signed") is True else ("UNSIGNED" if obs.get("signed") is False else ""),
+                    "sha256": str(obs.get("sha256")) if obs.get("sha256") else "",
+                    "evidence": _short_evidence(
+                        obs.get("evidence_reference"), module_id
+                    )
+                    or "—",
                 }
             )
     if evidence_rows:
-        out.rows(
-            evidence_rows,
-            [
-                Column("finding", "FINDING", width=13, style=severity_tone("info")),
-                Column("kind", "TYPE", width=16),
-                Column("identifier", "IDENTIFIER", width=30),
-                Column("path", "PATH / PROCESS", width=46),
+        columns = [
+            Column(
+                "finding", "RULE", width=18, wrap_at=True, style=severity_tone("info")
+            ),
+            Column("kind", "TYPE", width=18),
+            *([Column("identifier", "IDENTIFIER", width=30)] if roomy else []),
+            Column("actor", "PROCESS / USER", width=26),
+            Column("detail", "DETAIL", width=72),
+            *([Column("evidence", "EVIDENCE", width=44)] if medium else []),
+        ]
+        # Signature/hash columns only make sense for binary/file evidence;
+        # omit them when no row carries those facts (e.g. log events).
+        if any(r["signed"] or r["sha256"] for r in evidence_rows):
+            columns += [
                 Column("signed", "SIGNED", width=10),
                 Column("sha256", "SHA-256", width=14),
-            ],
-            title="Supporting evidence",
-            wrap=True,
-        )
+            ]
+        out.rows(evidence_rows, columns, title="Supporting evidence", wrap=True)
 
     # Reusable pivots for follow-up hunting.
     entity_rows = [
@@ -1821,16 +1934,23 @@ def analyse(
         out.rows(
             [
                 {
-                    "time": event.get("timestamp") or "—",
-                    "type": event.get("type"),
-                    "detail": event.get("title") or event.get("id") or "—",
+                    "time": _short_timestamp(event.get("timestamp")),
+                    "actor": event.get("actor") or event.get("severity") or "—",
+                    "detail": " ".join(
+                        str(
+                            event.get("detail")
+                            or event.get("title")
+                            or event.get("rule_id")
+                            or "—"
+                        ).split()
+                    ),
                 }
                 for event in timeline["events"][:50]
             ],
             [
                 Column("time", "TIMESTAMP", width=30),
-                Column("type", "TYPE", width=12),
-                Column("detail", "EVENT", width=70),
+                *([Column("actor", "ACTOR / SEV", width=22)] if medium else []),
+                Column("detail", "EVENT", width=72),
             ],
             title=f"Timeline ({timeline['count']} event(s)"
             + (", first 50 shown" if timeline["truncated"] else "")
@@ -1846,6 +1966,24 @@ def analyse(
         f"{len(coverage['collection_gaps'])} gap(s), {len(coverage['errors'])} error(s)",
         TEXT_MUTED if coverage["complete"] else severity_tone("high"),
     )
+    if coverage["statistics"]:
+        out.rows(
+            [
+                {
+                    "name": key,
+                    "value": ", ".join(str(v) for v in value)
+                    if isinstance(value, list)
+                    else str(value),
+                }
+                for key, value in coverage["statistics"].items()
+            ],
+            [
+                Column("name", "STATISTIC", width=26, style=severity_tone("info")),
+                Column("value", "VALUE", width=72),
+            ],
+            title="Collection statistics",
+            wrap=True,
+        )
     if coverage["collection_gaps"]:
         out.rows(
             [_gap_dict_row(g) for g in coverage["collection_gaps"]],

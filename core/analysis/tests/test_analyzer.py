@@ -186,6 +186,51 @@ def test_findings_enriched_with_evidence_entities_and_timeline():
     assert "Absence of findings" in result["coverage"]["interpretation"]
 
 
+def test_log_event_facts_are_extracted_and_pivotable():
+    """Unified Log observations must expose message/process/user/pid."""
+    obs = {
+        "observation_id": "o-log",
+        "object_type": "log_event",
+        "object_identifier": "tcc_change:627:2026-01-01T00:00:00+00:00",
+        "source": "unified_log",
+        "timestamp": FIXED_TIME,
+        "attributes": {
+            "event_type": "tcc_change",
+            "message": "REQUEST: tccd_uid=501 for bundle com.apple.app",
+            "process": "tccd",
+            "pid": 627,
+            "uid": 501,
+            "subsystem": "com.apple.TCC",
+            "category": "access",
+            "process_identity": {"name": "tccd", "pid": 627},
+            "user_identity": {"uid": 501},
+            "object_identity": {"subsystem": "com.apple.TCC"},
+        },
+    }
+    finding = {
+        **_finding("f-log", "MEDIUM"),
+        "related_observations": ["o-log"],
+        "description": "TCC change observed for tccd (PID 627)",
+    }
+    result = analyse_export(_payload([finding], observations=[obs]))
+
+    supporting = result["findings"][0]["supporting_observations"][0]
+    assert supporting["event_type"] == "tcc_change"
+    assert supporting["process_name"] == "tccd"
+    assert supporting["pid"] == 627
+    assert supporting["message"].startswith("REQUEST:")
+    assert supporting["subsystem"] == "com.apple.TCC"
+    assert supporting["uid"] == 501
+
+    processes = result["entities"]["processes"]["items"]
+    assert any(p["name"] == "tccd" and p["pid"] == 627 for p in processes)
+    assert "UID 501" in result["entities"]["users"]["items"]
+
+    event = [e for e in result["timeline"]["events"] if e["type"] == "observation"][0]
+    assert event["detail"].startswith("REQUEST:")
+    assert event["actor"] == "tccd"
+
+
 def test_deterministic_given_same_inputs():
     payload = _payload([_finding("1", "HIGH"), _finding("2", "LOW")])
     a = analyse_export(payload, source_file="x", analysed_at=FIXED_TIME)

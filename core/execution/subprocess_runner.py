@@ -24,6 +24,7 @@ import os
 import re
 import shutil
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -195,4 +196,95 @@ async def run_command(
     if capture_version:
         result.version = await _detect_version(executable)
 
+    return result
+
+
+async def stream_command(
+    command: list[str],
+    *,
+    on_line: Callable[[str], None],
+    timeout: float = DEFAULT_TIMEOUT,
+    max_lines: int | None = None,
+    max_output: int = DEFAULT_MAX_OUTPUT,
+) -> SubprocessResult:
+    """Run ``command`` and hand each stdout line to ``on_line`` as it arrives.
+
+    Unlike :func:`run_command`, stdout is never buffered in memory, so large
+    read-only captures (e.g. ``log show``) can be parsed incrementally without
+    an arbitrary byte cap silently cutting the evidence short. All the same
+    safety rules apply: argument arrays, executable validation, timeout,
+    secret redaction, and exit-code preservation.
+    """
+    start = time.monotonic()
+    result = SubprocessResult(
+        command=list(command),
+        exit_code=None,
+        stdout="",  # streamed to on_line; nothing retained here
+        stderr="",
+        timed_out=False,
+        output_truncated=False,
+        duration_seconds=0.0,
+    )
+
+    if not command:
+        result.error = "command must be a non-empty list"
+        result.duration_seconds = time.monotonic() - start
+        return result
+
+    try:
+        _resolve_executable(command)
+    except (FileNotFoundError, PermissionError, ValueError, OSError) as exc:
+        result.error = str(exc)
+        result.duration_seconds = time.monotonic() - start
+        return result
+
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            *command,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+    except (FileNotFoundError, PermissionError, OSError) as exc:
+        result.error = str(exc)
+        result.duration_seconds = time.monotonic() - start
+        return result
+
+    async def _pump_stdout() -> bool:
+        count = 0
+        truncated = False
+        assert proc.stdout is not None
+        async for raw in proc.stdout:
+            count += 1
+            if max_lines is not None and count > max_lines:
+                truncated = True
+                continue  # keep draining so the child never blocks on a full pipe
+            on_line(redact_secrets(_decode(raw).rstrip("\r\n")))
+        return truncated
+
+    async def _pump_stderr() -> bytes:
+        assert proc.stderr is not None
+        chunks: list[bytes] = []
+        async for raw in proc.stderr:
+            chunks.append(raw)
+        return b"".join(chunks)
+
+    truncated = False
+    stderr_bytes = b""
+    try:
+        truncated, stderr_bytes = await asyncio.wait_for(
+            asyncio.gather(_pump_stdout(), _pump_stderr()), timeout=timeout
+        )
+        result.exit_code = proc.returncode
+        result.output_truncated = truncated
+    except TimeoutError:
+        result.timed_out = True
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass
+        await proc.wait()
+        result.exit_code = proc.returncode
+
+    result.stderr = _truncate(redact_secrets(_decode(stderr_bytes)), max_output)
+    result.duration_seconds = time.monotonic() - start
     return result

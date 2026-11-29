@@ -34,6 +34,8 @@ def _event_attributes(record: LogRecord) -> dict[str, Any]:
         process_identity["pid"] = int(record.pid)
     if record.process:
         process_identity["name"] = record.process
+    if getattr(record, "process_path", None):
+        process_identity["path"] = record.process_path
     if record.process_start_time:
         process_identity["start_time"] = record.process_start_time
 
@@ -61,6 +63,8 @@ def _event_attributes(record: LogRecord) -> dict[str, Any]:
         "subsystem": record.subsystem,
         "category": record.category,
         "process": record.process,
+        "process_path": getattr(record, "process_path", None),
+        "message_type": getattr(record, "message_type", None),
         "user": record.user,
         "uid": record.uid,
     }

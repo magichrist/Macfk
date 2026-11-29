@@ -16,11 +16,15 @@ service activations.
 
 | Source | Tool | What it captures |
 |--------|------|------------------|
-| Unified Log | `/usr/bin/log show --style json` | Log entries filtered by predicate, time range, process and subsystem |
+| Unified Log | `/usr/bin/log show --style ndjson --info --debug` | Log entries filtered by predicate, time range, process and subsystem |
 
 LogHunter uses macOS ``log`` command-line tooling (the OSLogStore command-line
 fallback per First.md §8.5). Collection is a **snapshot**, not continuous
-telemetry. No Endpoint Security stream is consumed here.
+telemetry: by default it reads the last 15 minutes and includes Debug-level
+messages (which `log show` omits unless `--debug` is passed). No Endpoint
+Security stream is consumed here. The exact window, log level, record count,
+duration and any output-cap truncation are recorded in `statistics`, and a
+truncated capture is reported as a collection gap — never as a clean success.
 
 ## Filtering
 
@@ -67,6 +71,13 @@ live Mac.
 ## Limitations
 
 - Snapshot only: not continuous telemetry and not a substitute for an
-  Endpoint Security event stream.
+  Endpoint Security event stream. It does **not** collect every log on the
+  host — the configured time window bounds collection, and entries older than
+  the log retention policy are unavailable.
+- Event types are inferred from native log fields (subsystem, process, message,
+  level) with decisive action checks; routine access checks are kept as facts
+  but are not reported as security findings.
+- A native NSPredicate passed via `custom_predicate` is applied once by
+  `log show` (not re-applied as a regex, which would discard the results).
 - Relies on ``log`` tooling availability and log retention policy; older
   entries may have been rotated out.

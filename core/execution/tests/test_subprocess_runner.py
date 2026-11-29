@@ -10,6 +10,7 @@ import sys
 from core.execution.subprocess_runner import (
     redact_secrets,
     run_command,
+    stream_command,
 )
 
 
@@ -116,3 +117,46 @@ def test_empty_command_is_reported_as_error() -> None:
     assert not result.succeeded
     assert result.exit_code is None
     assert result.error is not None
+
+
+def test_stream_command_delivers_each_line_without_buffering() -> None:
+    seen: list[str] = []
+    result = _run(
+        stream_command(
+            [sys.executable, "-c", "print('a'); print('b'); print('c')"],
+            on_line=seen.append,
+            timeout=5.0,
+        )
+    )
+    assert result.succeeded
+    assert seen == ["a", "b", "c"]
+    assert result.stdout == ""  # nothing retained in memory
+
+
+def test_stream_command_reports_line_cap() -> None:
+    seen: list[str] = []
+    result = _run(
+        stream_command(
+            [sys.executable, "-c", "print('a'); print('b'); print('c')"],
+            on_line=seen.append,
+            timeout=5.0,
+            max_lines=2,
+        )
+    )
+    assert result.succeeded
+    assert result.output_truncated is True
+    assert seen == ["a", "b"]
+
+
+def test_stream_command_redacts_secrets_per_line() -> None:
+    seen: list[str] = []
+    result = _run(
+        stream_command(
+            [sys.executable, "-c", "print('password=hunter2')"],
+            on_line=seen.append,
+            timeout=5.0,
+        )
+    )
+    assert result.succeeded
+    assert "hunter2" not in seen[0]
+    assert "[REDACTED]" in seen[0]

@@ -92,6 +92,7 @@ class Column:
     key: str
     header: str
     width: int | None = None
+    wrap_at: bool = False
     style: str | None = None
     fmt: Callable[[Any], str] | None = None
     tone: Callable[[Any], str | None] | None = None
@@ -228,6 +229,11 @@ class Renderer:
             stderr=True,
         )
 
+    @property
+    def width(self) -> int:
+        """Usable console width in columns (for screen-aware layouts)."""
+        return max(40, int(self._out.width or 80))
+
     # ---- data (stdout) ----------------------------------------------------
 
     def json(self, payload: Any) -> None:
@@ -297,10 +303,21 @@ class Renderer:
         )
         full_text = wrap or self.config.verbose
         for column in columns:
+            # A column can opt into a fixed wrap boundary (e.g. RULE at 18):
+            # the value keeps all its content but folds onto following lines.
+            # Otherwise full-text mode lets Rich size the column to the value.
+            respect_width = full_text and column.wrap_at and column.width is not None
+            if respect_width:
+                # Keep the column readable but never wider than its fair share
+                # of a narrow screen (box borders/padding included).
+                fair_share = max(8, self.width // max(2, len(columns)))
+                effective_width = min(column.width or fair_share, fair_share)
+            else:
+                effective_width = column.width
             table.add_column(
                 column.header,
                 style=column.style,
-                max_width=None if full_text else column.width,
+                max_width=effective_width if respect_width or not full_text else None,
                 overflow="fold" if full_text else "ellipsis",
                 no_wrap=not full_text and column.width is not None,
             )

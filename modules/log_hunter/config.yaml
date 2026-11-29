@@ -20,13 +20,20 @@ detection:
     - system_extension_event
     - crash
 collection:
+  # Include Debug-level messages. `log show` excludes them by default, so a
+  # forensic snapshot would otherwise silently miss a whole level of events.
+  debug: true
   # Maximum number of log records to return per run (0 = no cap).
   limit: 0
-  # Time range (ISO-8601 UTC). Empty = no bound.
+  # Time range (ISO-8601 UTC). Empty = use the bounded `last` window below.
   start_time: null
   end_time: null
+  # Bounded lookback when no explicit range is given. An unbounded `log show`
+  # stalls until timeout and collects nothing; a snapshot must have a scope.
+  last: "15m"
   # Process name / subsystem filters (substring match, case-insensitive).
   process_filter: null
   subsystem_filter: null
-  # Custom predicate (applied to the normalized message text, regex).
+  # Native NSPredicate passed to `log show` for live collection; for fixture
+  # replay it is treated as a regex against the normalized message text.
   custom_predicate: null

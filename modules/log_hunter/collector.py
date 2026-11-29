@@ -16,9 +16,14 @@ from __future__ import annotations
 import json
 import re
 from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
-from core.execution.subprocess_runner import SubprocessResult, run_command
+from core.execution.subprocess_runner import (
+    SubprocessResult,
+    run_command,
+    stream_command,
+)
 
 from .models import LogHunterOutcome, LogRecord
 
@@ -203,24 +208,39 @@ def _build_log_show_command(
     *,
     start_time: str | None = None,
     end_time: str | None = None,
+    last: str | None = None,
     process: str | None = None,
     subsystem: str | None = None,
     event_types: list[str] | None = None,
     custom_predicate: str | None = None,
     limit: int | None = None,
+    debug: bool = False,
 ) -> list[str]:
     """Build a read-only ``log show`` invocation for live collection.
 
     Predicate components are combined with AND. No shell interpretation is
     performed; the command runs as an argument array.
-    """
-    cmd = [_LOG, "show", "--style", "json", "--info"]
 
-    # Time range.
+    ``last`` is a ``log show`` time window (e.g. ``"15m"``), NOT a record
+    count. ``limit`` is a post-collection record cap applied in Python by
+    :func:`filter_records`; it must never be passed to ``--last``. Debug
+    messages are excluded by ``log`` unless ``--debug`` is passed, so a
+    forensic snapshot enables it by default via config.
+    """
+    # ndjson emits one JSON object per line: streamable and safely truncatable
+    # at the output cap, unlike `--style json` which is one giant array.
+    cmd = [_LOG, "show", "--style", "ndjson", "--no-pager", "--info"]
+    if debug:
+        cmd.append("--debug")
+
+    # Time range. An explicit range wins; otherwise use a bounded window so
+    # `log show` cannot scan the entire store and stall until the timeout.
     if start_time is not None:
         cmd += ["--start", str(start_time)]
     if end_time is not None:
         cmd += ["--end", str(end_time)]
+    if last and start_time is None and end_time is None:
+        cmd += ["--last", str(last)]
 
     # Predicate.
     clauses: list[str] = []
@@ -233,24 +253,238 @@ def _build_log_show_command(
     if clauses:
         cmd += ["--predicate", " AND ".join(clauses)]
 
-    if limit is not None and limit > 0:
-        cmd += ["--last", str(limit)]
-
     return cmd
 
 
-async def _run(cmd: list[str], *, timeout: float = 60.0) -> SubprocessResult:
-    return await run_command(cmd, timeout=timeout, max_output=4_000_000)
+MAX_LIVE_LINES = 1_000_000  # runaway guard; streaming avoids a byte-size cap
+MAX_BUFFERED_OUTPUT = 16_000_000  # only used by injected test executors
+
+
+async def _collect_live(
+    cmd: list[str],
+    *,
+    executor,
+    timeout: float,
+    on_line,
+) -> SubprocessResult:
+    """Stream stdout lines for the real runner; buffer only for injected fakes."""
+    if executor is run_command:
+        return await stream_command(
+            cmd, on_line=on_line, timeout=timeout, max_lines=MAX_LIVE_LINES
+        )
+    result = await executor(cmd, timeout=timeout, max_output=MAX_BUFFERED_OUTPUT)
+    for line in result.stdout.splitlines():
+        on_line(line)
+    return result
+
+
+def _collection_failure(result: SubprocessResult, timeout: float) -> str:
+    """Describe a failed ``log show`` run with real diagnostics.
+
+    A bare ``"Unified Log collection failed: "`` is useless in a forensic
+    report, so always include the reason the runner reported failure: timeout,
+    exit code, tool error text, or stderr.
+    """
+    if result.timed_out:
+        detail = f"timed out after {timeout:g}s"
+    elif result.error:
+        detail = result.error
+    elif result.stderr.strip():
+        detail = result.stderr.strip()
+    elif result.exit_code is not None:
+        detail = f"exit code {result.exit_code}"
+    else:
+        detail = "no output and no exit status"
+    duration = f" ({result.duration_seconds:.1f}s elapsed)"
+    return f"Unified Log collection failed: {detail}{duration}"
+
+
+def _native_timestamp(value: object) -> str:
+    """Convert a native ``log show`` timestamp to ISO-8601 UTC.
+
+    Native format: ``"2026-11-29 22:59:42.524107+0330"`` (may omit fractions).
+    """
+    text = str(value or "").strip()
+    if not text:
+        return _utc_now()
+    for fmt in ("%Y-%m-%d %H:%M:%S.%f%z", "%Y-%m-%d %H:%M:%S%z"):
+        try:
+            return datetime.strptime(text, fmt).astimezone(UTC).isoformat()
+        except ValueError:
+            continue
+    return text  # keep unparseable values rather than dropping the record
+
+
+def _infer_event_type(
+    process: str | None,
+    subsystem: str | None,
+    message: str,
+    *,
+    message_type: str | None = None,
+    event_type: str | None = None,
+) -> str:
+    """Map a native log entry to a normalized type for detections.
+
+    The earlier classifier used bare substring matches (any "tcc" subsystem
+    was a TCC *change*, any "crash" word was a crash), which flooded reports
+    with false positives from routine TCC access checks and ordinary log
+    chatter. Classification now requires a subject AND a decisive action.
+    """
+    proc = (process or "").lower()
+    sub = (subsystem or "").lower()
+    msg = message.lower()
+    native = (event_type or "").lower()
+
+    # Error/Fault entries from ReportCrash are genuine crash records; a mere
+    # mention of the word "crash" in unrelated text is not.
+    if proc in {"reportcrash", "crashreporter"} or native == "crash":
+        return "crash"
+    if "abnormal termination" in msg or " did crash" in msg or "process crashed" in msg:
+        return "crash"
+
+    auth_failure_phrases = (
+        "authentication failure",
+        "authentication failed",
+        "auth failure",
+        "failed password",
+        "invalid user",
+        "authentication error",
+    )
+    if any(p in msg for p in auth_failure_phrases) and "success" not in msg:
+        return "auth_failure"
+
+    # TCC emits REQUEST/REPLY lines for every access check. Only an explicit
+    # modification is a change worth reporting.
+    if sub == "com.apple.tcc" or "tccd" in proc:
+        # Debug dumps of access state ("granted=true", "last_modified=...")
+        # are reads, not policy changes. A change must be an explicit action,
+        # never a field name inside a REPLY/RECV payload.
+        if re.match(r"^\s*(REPLY_MSG|RECV|REQUEST|REPLY)\b", msg):
+            return "log_entry"
+        if re.search(r"\b(modify|modified|reset|updated|changed|deleted)\b", msg):
+            return "tcc_change"
+        return "log_entry"
+
+    if "xprotect" in msg and re.search(
+        r"(remediat|detect|quarantin|update|blocked|remov)\w*", msg
+    ):
+        return "xprotect_event"
+    if "gatekeeper" in msg and re.search(
+        r"(blocked|allowed|denied|assessed|rejected)", msg
+    ):
+        return "gatekeeper_event"
+    if ("systemextension" in sub or "system extension" in msg) and re.search(
+        r"(approv|reject|load|unload|install|remov)\w*", msg
+    ):
+        return "system_extension_event"
+
+    # launchd generates constant job chatter. Only actual activations count;
+    # "service inactive: com.x" is a deactivation, not an unexpected start.
+    if proc == "launchd":
+        if re.search(r"\b(inactive|stopped|exited|killed)\b", msg):
+            return "log_entry"
+        if re.search(r"\b(started|spawned|launched|launching)\b", msg):
+            return "launchd"
+
+    if proc == "sudo" and any(
+        p in msg
+        for p in ("session opened", "ran command", "command=", "user ", "sudo:")
+    ):
+        return "sudo"
+    if proc == "sshd" and any(
+        p in msg
+        for p in ("accepted", "failed", "invalid user", "session opened", "session closed")
+    ):
+        return "ssh"
+
+    return "log_entry"
+
+
+def _record_from_native(entry: dict[str, Any]) -> LogRecord:
+    """Map one native ``log show`` JSON object to a :class:`LogRecord`."""
+    process_path = str(entry.get("processImagePath") or "")
+    process = process_path.rsplit("/", 1)[-1] or None if process_path else None
+    subsystem = entry.get("subsystem")
+    message = str(entry.get("eventMessage") or entry.get("formatString") or "")
+    pid = entry.get("processID")
+    uid = entry.get("userID")
+    message_type = entry.get("messageType")
+    native_type = entry.get("eventType")
+    return LogRecord(
+        timestamp=_native_timestamp(entry.get("timestamp")),
+        process=process,
+        pid=int(pid) if isinstance(pid, (int, float)) else None,
+        subsystem=str(subsystem) if subsystem else None,
+        category=str(entry.get("category")) if entry.get("category") else None,
+        event_type=_infer_event_type(
+            process,
+            str(subsystem or ""),
+            message,
+            message_type=str(message_type or ""),
+            event_type=str(native_type or ""),
+        ),
+        message=message,
+        uid=int(uid) if isinstance(uid, (int, float)) else None,
+        process_path=process_path or None,
+        message_type=str(message_type) if message_type else None,
+        source="unified_log",
+    )
+
+
+_NATIVE_KEYS = {
+    "eventMessage",
+    "processImagePath",
+    "processID",
+    "userID",
+    "formatString",
+    "machTimestamp",
+    "eventType",
+    "messageType",
+}
+
+
+def _parse_output_line(line: str) -> LogRecord | None:
+    """Parse one ndjson line into a record, or None for noise/truncation."""
+    line = line.strip()
+    if not line:
+        return None
+    try:
+        entry = json.loads(line)
+    except (json.JSONDecodeError, ValueError):
+        return None
+    if isinstance(entry, dict) and _NATIVE_KEYS.intersection(entry):
+        return _record_from_native(entry)
+    return parse_log_line(line)
 
 
 def _parse_live_output(stdout: str) -> list[LogRecord]:
-    """Parse live ``log show --style json`` output into :class:`LogRecord`."""
+    """Parse live ``log show`` output into :class:`LogRecord`.
+
+    Live collection uses ``--style ndjson`` (one native JSON object per line),
+    which stays parseable even when the output cap cuts the stream mid-record.
+    Also accepts a full JSON array (``--style json``) and synthetic JSONL for
+    fixtures. Unparseable/truncated trailing lines are skipped, never turned
+    into bogus message-only records.
+    """
+    text = stdout.strip()
+    if not text:
+        return []
+
+    try:
+        payload = json.loads(text)
+    except (json.JSONDecodeError, ValueError):
+        payload = None
+
+    if isinstance(payload, list):
+        return [
+            _record_from_native(entry) for entry in payload if isinstance(entry, dict)
+        ]
+    if isinstance(payload, dict):
+        return [_record_from_native(payload)]
+
     records: list[LogRecord] = []
-    for line in stdout.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        record = parse_log_line(line)
+    for line in text.splitlines():
+        record = _parse_output_line(line)
         if record is not None:
             records.append(record)
     return records
@@ -265,11 +499,14 @@ async def collect_logs(
     fixture_dir: str | None = None,
     start_time: str | None = None,
     end_time: str | None = None,
+    last: str | None = None,
     process: str | None = None,
     subsystem: str | None = None,
     event_types: list[str] | None = None,
     custom_predicate: str | None = None,
     limit: int | None = None,
+    timeout: float = 120.0,
+    debug: bool = False,
 ) -> LogHunterOutcome:
     """Collect Unified Log entries and return a :class:`LogHunterOutcome`.
 
@@ -320,24 +557,50 @@ async def collect_logs(
             )
     else:
         tools_used.append("log")
+        # An unbounded `log show` scans the whole store and stalls until the
+        # timeout, yielding nothing. Defaults to a bounded recent window.
+        window = last or ("15m" if start_time is None and end_time is None else None)
         cmd = _build_log_show_command(
             start_time=start_time,
             end_time=end_time,
+            last=window,
             process=process,
             subsystem=subsystem,
             event_types=event_types,
             custom_predicate=custom_predicate,
             limit=limit,
+            debug=debug,
         )
-        result = await _run(cmd, timeout=60.0)
-        if result.succeeded:
-            records = _parse_live_output(result.stdout)
-        else:
-            errors.append(
-                f"Unified Log collection failed: {result.error or result.stderr}"
-            )
+        # Parse each ndjson line as it arrives. There is no byte-size buffer
+        # that could silently cut a large Debug-inclusive snapshot short.
+        parsed: list[LogRecord] = []
+
+        def _on_line(line: str) -> None:
+            record = _parse_output_line(line)
+            if record is not None:
+                parsed.append(record)
+
+        result = await _collect_live(
+            cmd, executor=executor, timeout=timeout, on_line=_on_line
+        )
+        records = parsed
+        if not result.succeeded:
+            # Preserve any records that were streamed before the failure.
+            errors.append(_collection_failure(result, timeout))
             gaps.append("unified_log")
 
+        # Hitting the runaway line guard means the snapshot is incomplete.
+        if result.output_truncated:
+            gaps.append("unified_log_truncated")
+            errors.append(
+                "Unified Log output exceeded the record cap; "
+                "some records were not collected"
+            )
+
+    live = not fixture_dir
+    # `custom_predicate` is a native NSPredicate for live collection (already
+    # applied by `log show`). Applying it again as a Python regex dropped all
+    # records whenever the two syntaxes differed.
     records, filtered_out = filter_records(
         records,
         start_time=start_time,
@@ -345,7 +608,7 @@ async def collect_logs(
         process=process,
         subsystem=subsystem,
         event_types=event_types,
-        custom_predicate=custom_predicate,
+        custom_predicate=None if live else custom_predicate,
         limit=limit,
     )
 
@@ -355,4 +618,10 @@ async def collect_logs(
         errors=errors,
         tools_used=tools_used,
         filtered_out=filtered_out,
+        warnings=([f"collection window limited to {window}"] if live and window else []),
+        window=window if live else None,
+        level="info+debug" if debug else "info",
+        raw_record_count=len(records) + filtered_out,
+        output_truncated=(result.output_truncated if live else False),
+        duration_seconds=(result.duration_seconds if live else 0.0),
     )

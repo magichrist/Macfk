@@ -27,6 +27,12 @@ class LogRecord(BaseModel):
     message: str = Field(..., description="Log message text")
     user: str | None = Field(None, description="User associated with the entry")
     uid: int | None = Field(None, description="User ID associated with the entry")
+    process_path: str | None = Field(
+        None, description="Full image path of the emitting process"
+    )
+    message_type: str | None = Field(
+        None, description="Native log level (Default, Info, Debug, Error, Fault)"
+    )
     source: str = Field("unified_log", description="Log source, e.g. unified_log")
 
 
@@ -36,5 +42,11 @@ class LogHunterOutcome(BaseModel):
     records: list[LogRecord] = Field(default_factory=list)
     gaps: list = Field(default_factory=list)  # core.contracts.CollectionGap items
     errors: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
     tools_used: list[str] = Field(default_factory=list)
     filtered_out: int = Field(0, description="Records removed by filters")
+    window: str | None = Field(None, description="Time window used for collection")
+    level: str = Field("info", description="Log levels collected (info / info+debug)")
+    raw_record_count: int = Field(0, description="Records parsed before filtering")
+    output_truncated: bool = Field(False, description="Capture hit the output cap")
+    duration_seconds: float = Field(0.0, description="Collection wall time")

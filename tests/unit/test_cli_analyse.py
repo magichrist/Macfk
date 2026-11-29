@@ -76,6 +76,7 @@ def test_analyse_human_output(tmp_path) -> None:
     assert "1 finding(s)" in result.stderr
     assert "priority" in result.stderr
     assert "Test finding" in result.stdout
+    assert "Findings" in result.stdout
     assert "Triage queue" not in result.stdout
     assert "Investigation steps" not in result.stdout
 
@@ -83,6 +84,61 @@ def test_analyse_human_output(tmp_path) -> None:
     assert "Coverage: INCOMPLETE" in result.stderr
     assert "Collection gaps" in result.stdout
     assert "Absence of findings" in result.stderr
+
+
+def test_analyse_surface_log_event_facts(tmp_path) -> None:
+    """Log findings must show message/process, not a wall of dashes."""
+    finding = {
+        "finding_id": "f-log",
+        "rule_id": "MAC-LOG-TCC_CHANGE",
+        "severity": "MEDIUM",
+        "confidence": "MEDIUM",
+        "status": "new",
+        "title": "TCC permission change",
+        "description": "TCC change observed for process 'tccd' (PID 627)",
+        "first_seen": "2026-01-01T00:00:00+00:00",
+        "last_seen": "2026-01-01T00:00:00+00:00",
+        "related_observations": ["o-log"],
+        "evidence_references": ["log_hunter:unified_log:tcc_change:pid627"],
+        "explanation": "",
+        "recommended_actions": [],
+        "references": [],
+    }
+    obs = {
+        "observation_id": "o-log",
+        "object_type": "log_event",
+        "object_identifier": "tcc_change:627:2026-01-01T00:00:00+00:00",
+        "source": "unified_log",
+        "timestamp": "2026-01-01T00:00:00+00:00",
+        "attributes": {
+            "event_type": "tcc_change",
+            "message": "REQUEST: tccd_uid=501 for bundle com.apple.app",
+            "process": "tccd",
+            "pid": 627,
+            "uid": 501,
+            "subsystem": "com.apple.TCC",
+        },
+    }
+    path = _export(
+        tmp_path,
+        findings=[finding],
+        observations=[obs],
+        statistics={"log_records": 1, "tools_used": ["log"]},
+    )
+    result = runner.invoke(app, ["analyse", str(path)])
+    assert result.exit_code == 0, result.stderr
+    assert "REQUEST: tccd_uid=501" in result.stdout
+    assert "tccd (627)" in result.stdout
+    assert "Key entities (pivots)" in result.stdout
+    assert "UID 501" in result.stdout
+    assert "Collection statistics" in result.stdout
+    assert "log_records" in result.stdout
+    assert "unified_log" in result.stdout
+    assert "log_hunter:" not in result.stdout
+    assert "2026-01-01T00:00:00+00:00" not in result.stdout
+    assert "01-01 00:00:00" in result.stdout
+    assert "f-log" not in result.stdout
+    assert "MAC-LOG" in result.stdout
 
 
 def test_analyse_json_output(tmp_path) -> None:

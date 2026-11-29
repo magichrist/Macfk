@@ -67,7 +67,7 @@
             "type": "string"
           },
           "required_permission": {
-            "type": "string"
+            "type": ["string", "null"]
           }
         },
         "additionalProperties": true
