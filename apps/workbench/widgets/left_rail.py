@@ -67,6 +67,7 @@ class LeftRail(Static):
         self._state = state
         self._active_area: str = state.current_view
         self._item_widgets: dict[str, Static] = {}
+        self.can_focus = True
 
     def compose(self):
         yield Static("WORKSPACE", classes="rail-title")

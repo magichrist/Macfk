@@ -248,11 +248,14 @@ def _extract_executable(plist: dict[str, Any]) -> tuple[str | None, list[str]]:
 
 
 def _launchd_keys(plist: dict[str, Any]) -> dict[str, Any]:
+    limit_load = plist.get("LimitLoadToSessionType")
+    if not isinstance(limit_load, str):
+        limit_load = None
     return {
         "run_at_load": bool(plist.get("RunAtLoad")),
         "keep_alive": bool(plist.get("KeepAlive")),
         "on_demand": bool(plist.get("OnDemand")),
-        "limit_load_to_session_type": plist.get("LimitLoadToSessionType"),
+        "limit_load_to_session_type": limit_load,
         "start_interval": plist.get("StartInterval"),
     }
 

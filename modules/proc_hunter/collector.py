@@ -31,12 +31,12 @@ PS_COMMAND = [
     "/bin/ps",
     "-axww",
     "-o",
-    "pid=,ppid=,uid=,gid=,comm=,etimes=,%cpu=,%mem=,args=",
+    "pid=,ppid=,uid=,gid=,comm=,etime=,%cpu=,%mem=,args=",
 ]
 ATQ_COMMAND = ["/usr/bin/atq"]
 _CODESIGN_EXIT_RE = re.compile(r"^EXIT_CODE=(\d+)\s*$")
 _NUMERIC_RE = re.compile(r"^-?\d+(\.\d+)?$")
-_PS_FIELD_COUNT = 8  # pid ppid uid gid comm etimes cpu mem ; args is the rest
+_PS_FIELD_COUNT = 8  # pid ppid uid gid comm etime cpu mem ; args is the rest
 
 HOME = Path.home()
 
@@ -54,7 +54,7 @@ def _safe_cache_key(path: str) -> str:
 
 
 def _parse_ps_line(line: str) -> dict[str, Any] | None:
-    """Parse one ``ps -o pid=,ppid=,uid=,gid=,comm=,etimes=,%cpu=,%mem=,args=`` line.
+    """Parse one ``ps -o pid=,ppid=,uid=,gid=,comm=,etime=,%cpu=,%mem=,args=`` line.
 
     The first eight fields are whitespace-delimited scalars; ``args`` is the
     remainder of the line so arguments containing spaces survive.
@@ -62,7 +62,7 @@ def _parse_ps_line(line: str) -> dict[str, Any] | None:
     parts = line.split(None, _PS_FIELD_COUNT)
     if len(parts) < _PS_FIELD_COUNT + 1:
         return None
-    pid, ppid, uid, gid, comm, etimes, cpu, mem, args = parts
+    pid, ppid, uid, gid, comm, etime, cpu, mem, args = parts
     try:
         pid_i = int(pid)
     except ValueError:
@@ -78,11 +78,11 @@ def _parse_ps_line(line: str) -> dict[str, Any] | None:
         return int(f) if f.is_integer() else f
 
     start_time: str | None = None
-    etimes_v = _num(etimes)
-    if etimes_v is not None:
+    etime_sec = _parse_etime_seconds(etime)
+    if etime_sec:
         start_time = (
             datetime.datetime.now(datetime.UTC)
-            - datetime.timedelta(seconds=float(etimes_v))
+            - datetime.timedelta(seconds=etime_sec)
         ).isoformat()
 
     command_tokens = args.split()
@@ -100,6 +100,44 @@ def _parse_ps_line(line: str) -> dict[str, Any] | None:
         "cpu_percent": _num(cpu),
         "mem_bytes": _num(mem),
     }
+
+
+def _parse_etime_seconds(value: str) -> float:
+    """Parse a ``ps -o etime=`` value (``[[DD-]HH:]MM:SS``) into seconds."""
+    value = value.strip()
+    if not value:
+        return 0.0
+    days = 0
+    if "-" in value:
+        days_part, value = value.split("-", 1)
+        try:
+            days = int(days_part)
+        except ValueError:
+            days = 0
+    parts = value.split(":")
+    try:
+        nums = [int(p) for p in parts]
+    except ValueError:
+        return 0.0
+    if len(nums) == 3:
+        hours, minutes, seconds = nums
+    elif len(nums) == 2:
+        hours, minutes, seconds = 0, nums[0], nums[1]
+    elif len(nums) == 1:
+        hours, minutes, seconds = 0, 0, nums[0]
+    else:
+        return 0.0
+    return (days * 86400) + (hours * 3600) + (minutes * 60) + seconds
+
+
+def _to_int(value: Any) -> int | None:
+    """Coerce a numeric value to int, returning ``None`` when not numeric."""
+    if value is None:
+        return None
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return None
 
 
 def _resolve_user(uid: int | None) -> str | None:
@@ -278,13 +316,10 @@ async def _collect_ps(
         if not parsed:
             continue
         parts = line.split(None, _PS_FIELD_COUNT)
-        etimes_raw = parts[6] if len(parts) > 6 else "0"
-        try:
-            etimes_sec = float(etimes_raw)
-        except ValueError:
-            etimes_sec = 0.0
+        etime_raw = parts[5] if len(parts) > 5 else "0"
+        etime_sec = _parse_etime_seconds(etime_raw)
         parsed["start_time"] = (
-            now - datetime.timedelta(seconds=etimes_sec)
+            now - datetime.timedelta(seconds=etime_sec)
         ).isoformat()
         parsed["user"] = _resolve_user(parsed.get("uid"))
         parsed["group"] = _resolve_group(parsed.get("gid"))
@@ -332,7 +367,7 @@ async def collect(
                 args=parsed.get("args", []),
                 start_time=parsed.get("start_time"),
                 cpu_percent=parsed.get("cpu_percent"),
-                mem_bytes=parsed.get("mem_bytes"),
+                mem_bytes=_to_int(parsed.get("mem_bytes")),
             )
             processes.append(proc)
             if proc.path and proc.path not in executables:

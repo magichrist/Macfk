@@ -1314,15 +1314,11 @@ def _tools_list_render(
         raise typer.Exit(code=EXIT_SUCCESS)
     out.header("Tools")
     out.summary(f"{len(rows)} tool(s)")
-    for cat in CATEGORY_ORDER:
-        cat_rows = [r for r in rows if r["category"] == cat]
-        if not cat_rows:
-            continue
-        out.rows(
-            cat_rows,
-            _tool_columns(verbose),
-            title=cat,
-        )
+    out.rows(
+        rows,
+        _tool_columns(verbose),
+        title="Tools",
+    )
     raise typer.Exit(code=EXIT_SUCCESS)
 
 

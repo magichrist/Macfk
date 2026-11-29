@@ -670,7 +670,9 @@ async def collect_all(
     ) -> None:
         if error:
             section_errors.append(error)
-            gaps.append(_gap(f"system_profiler:{section_name}", error))
+            gaps.append(
+                _gap(f"system_profiler:{section_name}", error, result=result)
+            )
 
     # ------------------------------------------------------------------ independent sections
     os_section = await collect_os_info(executor)

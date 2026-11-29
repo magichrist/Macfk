@@ -358,10 +358,49 @@ class MacSOCApp(App):
         self.show_area("tools")
 
     def action_cursor_down(self) -> None:
+        if self._focused_in_rail():
+            self._rail_focus_target(1)
+            return
         self._move_cursor_delta(1)
 
     def action_cursor_up(self) -> None:
+        if self._focused_in_rail():
+            self._rail_focus_target(-1)
+            return
         self._move_cursor_delta(-1)
+
+    def _focused_in_rail(self) -> bool:
+        focused = self.focused
+        if focused is None:
+            return False
+        try:
+            rail = self.query_one("#left-rail", LeftRail)
+        except Exception:
+            return False
+        if focused is rail:
+            return True
+        try:
+            return focused in list(rail.query(".area-item"))
+        except Exception:
+            return False
+
+    def _rail_focus_target(self, direction: int) -> None:
+        try:
+            rail = self.query_one("#left-rail", LeftRail)
+        except Exception:
+            return
+        items = [w for w in rail.query(".area-item") if getattr(w, "can_focus", False)]
+        if not items:
+            return
+        focused = self.focused
+        try:
+            current = items.index(focused) if focused in items else -1
+        except ValueError:
+            current = -1
+        nxt = (current + direction) % len(items)
+        target = items[nxt]
+        if getattr(target, "can_focus", False):
+            self.set_focus(target)
 
     def _move_cursor_delta(self, delta: int) -> None:
         area = self._current_area()
