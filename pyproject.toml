@@ -11,6 +11,7 @@ requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [{ name = "MacSOC project" }]
 keywords = ["macos", "security", "dfir", "soc", "blue-team"]
+scripts = { macfk = "macfk.cli:main" }
 dependencies = [
     "pydantic>=2.10,<3",
     "PyYAML>=6.0.1",
@@ -23,6 +24,13 @@ dev = [
     "pytest>=8.0",
     "jsonschema>=4.20.0",
 ]
+
+# Flat-layout repo with several Python packages: declare them explicitly so
+# `pip install -e .` can build the `macfk` console script.
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["macfk*", "core*", "apps*", "modules*", "integrations*", "tests*"]
+namespaces = true
 
 [tool.pytest.ini_options]
 python_files = "test_*.py"
