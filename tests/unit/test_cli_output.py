@@ -1,7 +1,7 @@
 """Output format tests for the redesigned ``macfk`` CLI.
 
 JSON, JSONL, CSV, plain and markdown on stdout; progress/status on stderr.
-Every command is backed by a synthetic :class:`apps.workbench.tests.fakes.FakeCoreAPI`
+Every command is backed by a synthetic :class:`tests.fakes.core_api.FakeCoreAPI`
 so nothing depends on the live macOS system.
 """
 
@@ -20,7 +20,7 @@ runner = CliRunner()
 
 @pytest.fixture
 def fake_core():
-    from apps.workbench.tests.fakes import FakeCoreAPI
+    from tests.fakes.core_api import FakeCoreAPI
 
     return FakeCoreAPI()
 
@@ -168,7 +168,7 @@ MODULE_RESULT_KEYS = {
 
 
 def _assert_complete_raw_json(out_file) -> dict:
-    """The written file is parseable, complete, and free of TUI styling."""
+    """The written file is parseable, complete, and free of styling."""
     raw = out_file.read_bytes()
     assert b"\x1b[" not in raw, "file contains ANSI escape codes"
     for box_char in "╭╮╰╯├┤│─┬┴┼":

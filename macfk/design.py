@@ -1,7 +1,7 @@
-"""MacSOC TUI palette — the TUI-Maker 'Female Cyber Space' palette.
+"""MacSOC terminal palette used by the CLI renderer.
 
-Exact constants from the TUI-Maker skill. Do not improvise colours: role
-assignment is documented in ``apps/workbench/css`` / the skill spec.
+Severity is encoded with an icon/label *and* colour, never colour alone.
+Constants stay here so tables and summaries share one visual language.
 """
 
 # Panels — warm charcoal, NEVER purple or blue
@@ -25,13 +25,13 @@ PHOSPHOR = "#b6ff5c"  # success, headers, names
 TEXT_PRIMARY = "#fff4dd"
 TEXT_MUTED = "#cdbb95"
 
-# Backwards-compatible aliases (used by the pre-existing widget code).
+# Backwards-compatible aliases.
 GUMMY_GREEN = PHOSPHOR
 PHOSPHOR_CYAN = PHOSPHOR
 GUMMY_AMBER = AMBER
 
 # Severity is encoded with an icon/label AND colour — never colour alone.
-# Shared by the TUI (badges) and the CLI (table cells).
+# Used by CLI table cells.
 SEVERITY_ICONS = {
     "critical": ("!!", GUMMY_RED),
     "high": ("!", GUMMY_RED),

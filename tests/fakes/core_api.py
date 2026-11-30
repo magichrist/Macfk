@@ -1,9 +1,8 @@
-"""Synthetic test doubles for the workbench UI.
+"""Synthetic test doubles for the shared CoreAPI protocol.
 
-Implements the :class:`apps.workbench.api.protocol.CoreAPI` protocol with
-deterministic, in-memory data so the UI is tested without the live system, the
-filesystem, or any module collector logic. These fakes live only inside the
-workbench test directory.
+Implements :class:`core.api.protocol.CoreAPI` with deterministic, in-memory
+data so command layers are tested without the live system, the filesystem, or
+any module collector logic.
 """
 
 from __future__ import annotations
@@ -13,7 +12,7 @@ from typing import Any
 from core.contracts import Evidence, Finding, ModuleResult
 from core.contracts.enums import Confidence, IntegrityStatus, ModuleStatus, Severity
 
-from ..api.protocol import ModuleDescriptorView
+from core.api.protocol import ModuleDescriptorView
 
 _FIXED_NOW = "2026-11-27T12:00:00+00:00"
 

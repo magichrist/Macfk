@@ -1,6 +1,6 @@
 """``macfk`` — MacSOC analyst workbench CLI.
 
-Analyst-oriented command hierarchy wrapping :class:`apps.workbench.api.protocol.MacSOCCoreAPI`:
+Analyst-oriented command hierarchy wrapping :class:`core.api.protocol.MacSOCCoreAPI`:
 
     macfk scan host
     macfk hunt processes
@@ -176,7 +176,7 @@ def _core(
     modules_dir: str = DEFAULT_MODULES_DIR, db_path: str = DEFAULT_DB
 ) -> Any:
     """Build the production CoreAPI wrapper. Patchable by tests."""
-    from apps.workbench.api.protocol import MacSOCCoreAPI
+    from core.api.protocol import MacSOCCoreAPI
 
     return MacSOCCoreAPI(modules_dir=modules_dir, db_path=db_path)
 
@@ -550,20 +550,6 @@ def _render_run_result(
     return EXIT_SUCCESS
 
 
-# --------------------------------------------------------------------------- TUI
-
-
-@app.command()
-def tui(
-    ctx: Context,
-) -> None:
-    """Launch the keyboard-driven Textual workbench (same as bare ``macfk``)."""
-    from apps.workbench.app import MacSOCApp
-    from apps.workbench.main import build_state
-
-    MacSOCApp(state=build_state()).run()
-
-
 # --------------------------------------------------------------------------- scan
 
 
@@ -846,7 +832,7 @@ def _monitor_command(module_key: str, title: str) -> Any:
         findings, evidence, _obs, gaps, overall = _run_modules(out, core, MONITOR_MODULES[module_key], context)
         out.header(f"Monitor: {title} (snapshot)")
         out.summary(
-            "Read-only snapshot — continuous monitoring is available in the TUI.",
+            "Read-only snapshot — this is not continuous monitoring.",
             TEXT_MUTED,
         )
         raise typer.Exit(
@@ -1585,7 +1571,7 @@ def _run_module_full(
 
 
 def _write_json_atomic(path: str, payload: Any) -> None:
-    """Write ``payload`` as raw JSON (no TUI, no styling), atomically.
+    """Write ``payload`` as raw JSON (no styling), atomically.
 
     Deterministic (sorted keys) so downstream tools get stable, diff-friendly
     output and never observe a partially written document.
@@ -1612,7 +1598,7 @@ def _write_json_atomic(path: str, payload: Any) -> None:
 
 
 def _write_run_result_json(path: str, result: Any, overall: str) -> None:
-    """Write the *whole* module result as raw JSON (no TUI, no styling).
+    """Write the *whole* module result as raw JSON (no styling).
 
     The document is a direct ``ModuleResult.model_dump(mode="json")``, so its
     schema is identical for every module and stays in sync with the shared
@@ -2303,14 +2289,15 @@ def main_callback(
         False, "--version", callback=_version_callback, is_eager=True
     ),
 ) -> None:
-    """Bare ``macfk`` launches the TUI.
+    """Bare ``macfk`` shows help.
 
     Global output flags are intercepted by :class:`MacfkGroup` so they work
     before *or* after the subcommand; the parsed :class:`OutputConfig` lives on
     ``ctx.obj``.
     """
     if ctx.invoked_subcommand is None:
-        tui(ctx)
+        typer.echo(ctx.get_help())
+        raise typer.Exit(code=EXIT_SUCCESS)
 
 
 def main() -> None:

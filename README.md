@@ -18,7 +18,7 @@ says so instead of pretending the host is clean.
 | | |
 |---|---|
 | **Modules** | 15, each with a manifest, config and declarative YAML rules |
-| **Interfaces** | keyboard-driven Textual TUI and one `macfk` CLI |
+| **Interface** | one `macfk` CLI — tables for humans, raw JSON for machines |
 | **Outputs** | findings, evidence references, observations, collection gaps |
 | **Workflows** | run → export → analyse → diff |
 | **Posture** | read-only, failure-isolated, evidence-backed |
@@ -150,13 +150,13 @@ palette without printing secrets.
 ## ◈ Architecture
 
 ```text
-macfk/              unified CLI, output renderer, stderr progress
+macfk/              unified CLI, table renderer, stderr progress, terminal palette
 core/               module manager, execution, detection, storage, findings,
-                    contracts, normalization, and core/diff (offline comparison)
+                    contracts, normalization, core/api (shared CoreAPI),
+                    and core/diff (offline comparison)
 schemas/            frozen JSON schemas for contracts and detection rules
 modules/            15 investigation modules (collector/normalizer/detections/module)
 rules/              declarative YAML rules, grouped by domain
-apps/workbench/     Textual TUI
 apps/launcher/      legacy module runner
 integrations/       optional YARA and ClamAV adapters
 native/             optional Swift components; see native/docs/native-install.md
@@ -164,13 +164,13 @@ native/             optional Swift components; see native/docs/native-install.md
 
 `core/contracts` defines the shared `ModuleResult`, `Observation`, `Finding` and
 `Evidence` shapes. The manager validates every manifest and result against the
-schemas, and isolates failures so one broken module cannot take down the
-workbench. Native Endpoint Security collection is notification-only.
+schemas, and isolates failures so one broken module cannot take down a run.
+`core/api` is the single adapter the CLI uses to reach modules, findings,
+evidence and storage. Native Endpoint Security collection is notification-only.
 
-The TUI uses the TUI-Maker palette — no blue, structural pink borders, amber
-focus. Press `g` then `o`/`i`/`f`/`t`/`e`/`T` to jump to overview, investigations,
-findings, timeline, evidence or tools. `/` focuses search, `Tab` cycles focus,
-`Esc` backs out, `Enter` opens detail, `q` quits, `?` shows help.
+Output is either an analyst table or machine JSON — there is no separate
+interactive application to learn. Tables carry icon *and* label for severity, so
+colour is never the only signal.
 
 ## 🧪 Tests & checks
 
@@ -214,7 +214,7 @@ present in this checkout — they do not indicate a failing module.
 | `analyse` exits 2 | input is not a module-result export | run `macfk run <id> -w file.json` first |
 | `log_hunter` says "record cap" | window too wide for the guard | lower `collection.last` or disable `collection.debug` |
 | No findings, but many observations | rules matched no suspicious fact | check `macfk tools info <id>` and the module's `rules/` directory |
-| TUI colors look flat | terminal palette or `--no-color` | use a truecolor terminal; drop `--no-color` |
+| Table looks plain or wide | `--no-color`, narrow terminal, or machine format | drop `--no-color`; widen the terminal; use the default human table |
 | `macfk` not found | package not installed in the active env | run `scripts/dev_setup.sh` and use `.venv/bin/macfk` |
 
 ## License

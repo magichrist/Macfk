@@ -1,4 +1,4 @@
-"""Public surface of the ``apps.workbench.api`` package."""
+"""Public surface of the shared CoreAPI adapter package."""
 
 from .protocol import CoreAPI, MacSOCCoreAPI, ModuleDescriptorView
 

@@ -13,7 +13,7 @@ runner = CliRunner()
 
 @pytest.fixture
 def fake_core(monkeypatch):
-    from apps.workbench.tests.fakes import FakeCoreAPI
+    from tests.fakes.core_api import FakeCoreAPI
 
     fake = FakeCoreAPI()
     monkeypatch.setattr("macfk.cli._core", lambda *a, **k: fake)

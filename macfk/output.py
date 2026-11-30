@@ -11,7 +11,7 @@ Design contract
 * When ``--output <file>`` is given, rendered data is written to that file
   instead of stdout and a confirmation goes to stderr; stdout stays empty.
 * Severity / health / status are encoded with an **icon and a label**; colour
-  is supplementary, never the only signal (same rule as the TUI palette).
+  is supplementary, never the only signal.
 * ``--no-color``, ``NO_COLOR``, ``TERM=dumb`` and non-TTY output suppress ANSI
   styling.
 """

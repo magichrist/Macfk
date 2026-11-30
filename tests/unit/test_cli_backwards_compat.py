@@ -2,7 +2,7 @@
 
 Old command vocabulary still works but emits a deprecation hint pointing to
 the new command. No live system dependencies: backed by a synthetic
-:class:`apps.workbench.tests.fakes.FakeCoreAPI`.
+:class:`tests.fakes.core_api.FakeCoreAPI`.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ runner = CliRunner()
 
 @pytest.fixture
 def fake_core():
-    from apps.workbench.tests.fakes import FakeCoreAPI
+    from tests.fakes.core_api import FakeCoreAPI
 
     return FakeCoreAPI()
 
@@ -133,10 +133,10 @@ def test_validate_alias(monkeypatch, healthy_core) -> None:
 # ------------------------------------------------------------------ unchanged commands still work
 
 
-def test_tui_command_unchanged() -> None:
+def test_tui_command_removed() -> None:
     result = runner.invoke(app, ["tui", "--help"])
-    assert result.exit_code == 0
-    assert "Textual workbench" in result.stdout
+    assert result.exit_code != 0
+    assert "No such command" in result.output
 
 
 def test_config_unchanged() -> None:

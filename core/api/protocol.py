@@ -1,12 +1,11 @@
-"""Core API protocol and the concrete adapter wrapping the agent-01 core APIs.
+"""Core API protocol and the concrete adapter used by the CLI.
 
-The workbench depends only on :class:`CoreAPI` (a :class:`typing.Protocol`),
-never on concrete collector implementations. :class:`MacSOCCoreAPI` is the
-production adapter that wraps the shared core modules (module manager, findings,
-evidence, reporting, execution, permissions, storage) owned by agent-01.
-
-Tests inject fake :class:`CoreAPI` implementations, so the UI is tested in
-isolation from the live system and from any module collector logic.
+Consumers depend only on :class:`CoreAPI` (a :class:`typing.Protocol`), never on
+concrete collector implementations. :class:`MacSOCCoreAPI` is the production
+adapter wrapping the shared core modules (module manager, findings, evidence,
+reporting, execution, permissions, storage). Tests inject fake
+:class:`CoreAPI` implementations, so command layers are exercised without
+touching the live system or any module collector logic.
 """
 
 from __future__ import annotations
@@ -23,7 +22,7 @@ from core.contracts.enums import IntegrityStatus
 
 
 class ModuleDescriptorView:
-    """Read-only view of a discovered module, safe for the UI to display."""
+    """Read-only view of a discovered module, safe for command output."""
 
     __slots__ = (
         "can_launch",
@@ -49,7 +48,7 @@ class ModuleDescriptorView:
 
 @runtime_checkable
 class CoreAPI(Protocol):
-    """Interface the workbench UI requires from the core platform.
+    """Interface the command layer requires from the core platform.
 
     All methods that perform I/O or may block are async; synchronous methods are
     pure in-memory lookups.
@@ -99,7 +98,7 @@ class CoreAPI(Protocol):
 
     # ------------------------------------------------------------------ runs / overview
     def list_runs(self) -> list[dict[str, Any]]:
-        """Return module runs recorded by this workbench session, newest first."""
+        """Return module runs recorded by this session, newest first."""
 
     def get_run(self, run_id: str) -> dict[str, Any] | None:
         """Return a recorded module run by id, or ``None``."""
@@ -171,7 +170,7 @@ class MacSOCCoreAPI:
     * :class:`core.storage.database.Database`
 
     Module runs and their results are accumulated locally in ``_runs`` so the
-    workbench has a stable view of "last assessment" and can surface findings,
+    command layer has a stable view of "last assessment" and can surface findings,
     evidence, and timeline entries even though the core storage layer exposes
     only limited read paths.
     """
@@ -227,7 +226,7 @@ class MacSOCCoreAPI:
 
         self._modules_dir = modules_dir or "modules"
         self._discovered: bool = False
-        self._runs: list[dict[str, Any]] = []  # accumulated workbench session runs
+        self._runs: list[dict[str, Any]] = []  # accumulated session runs
 
     # ------------------------------------------------------------------ discovery
     def _ensure_discovered(self) -> None:
@@ -440,7 +439,7 @@ class MacSOCCoreAPI:
     ) -> list[dict[str, Any]]:
         """Build timeline entries from accumulated module-run observations.
 
-        Observations are the workbench's source of timeline events. Each
+        Observations are the source of timeline events. Each
         observation becomes one timeline entry keyed by its timestamp.
         """
         entries: list[dict[str, Any]] = []

@@ -1,7 +1,7 @@
 """Command tests for the redesigned ``macfk`` CLI.
 
 Every command: exit codes, output formats, help, errors. Backed by a
-synthetic :class:`apps.workbench.tests.fakes.FakeCoreAPI` — no live system
+synthetic :class:`tests.fakes.core_api.FakeCoreAPI` — no live system
 dependencies.
 """
 
@@ -20,7 +20,7 @@ runner = CliRunner()
 
 @pytest.fixture
 def fake_core():
-    from apps.workbench.tests.fakes import FakeCoreAPI
+    from tests.fakes.core_api import FakeCoreAPI
 
     return FakeCoreAPI()
 
@@ -407,7 +407,7 @@ def test_every_command_has_examples_in_help() -> None:
 
 def test_run_module_failed_exit_code(monkeypatch) -> None:
     """A module run that fails exits 3."""
-    from apps.workbench.tests.fakes import FakeCoreAPI
+    from tests.fakes.core_api import FakeCoreAPI
     from core.contracts.enums import ModuleStatus
 
     fake = FakeCoreAPI()
@@ -417,7 +417,9 @@ def test_run_module_failed_exit_code(monkeypatch) -> None:
     assert result.exit_code == 3, result.stderr
 
 
-def test_bare_macfk_launches_tui() -> None:
-    """Bare ``macfk`` (no subcommand) is handled by the TUI path."""
+def test_bare_macfk_shows_help() -> None:
+    """Bare ``macfk`` (no subcommand) shows the command list."""
     result = runner.invoke(app, [])
-    assert result.exit_code != 2  # not a usage error
+    assert result.exit_code == 0
+    assert "MacSOC" in result.stdout
+    assert "run" in result.stdout
