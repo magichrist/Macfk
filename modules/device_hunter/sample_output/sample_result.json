@@ -62,9 +62,19 @@
     "storage_devices": 2,
     "bluetooth_devices": 2,
     "paired_devices": 1,
-    "observations": 9,
+    "hardware_components": 2,
+    "observations": 11,
     "findings": 1,
     "collection_gaps": 0,
-    "tools_used": ["fixture:usb.json", "fixture:storage.json", "fixture:bluetooth.json", "fixture:pairing.json"]
+    "tools_used": ["system_profiler", "lockdown_dir"],
+    "snapshot_hashes": {
+      "usb_inventory": "0000000000000000000000000000000000000000000000000000000000000000",
+      "storage_inventory": "0000000000000000000000000000000000000000000000000000000000000001",
+      "bluetooth_inventory": "0000000000000000000000000000000000000000000000000000000000000002",
+      "paired_device_inventory": "0000000000000000000000000000000000000000000000000000000000000003",
+      "thunderbolt_inventory": "0000000000000000000000000000000000000000000000000000000000000004",
+      "pci_inventory": "0000000000000000000000000000000000000000000000000000000000000005",
+      "firewire_inventory": "0000000000000000000000000000000000000000000000000000000000000006"
+    }
   }
 }

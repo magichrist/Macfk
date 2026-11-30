@@ -1,0 +1,42 @@
+{
+  "SPStorageDataType": [
+    {
+      "_name": "Macintosh HD",
+      "bsd_name": "disk3s1s1",
+      "file_system": "APFS",
+      "free_space_in_bytes": 100000000000,
+      "ignore_ownership": "no",
+      "mount_point": "/",
+      "physical_drive": {
+        "device_name": "Synthetic SSD",
+        "is_internal_disk": "yes",
+        "media_name": "SyntheticAPFSMedia",
+        "medium_type": "ssd",
+        "protocol": "Apple Fabric",
+        "smart_status": "Verified"
+      },
+      "size_in_bytes": 200000000000,
+      "volume_uuid": "SYN-VOL-0001",
+      "writable": "no"
+    },
+    {
+      "_name": "External Backup",
+      "bsd_name": "disk4s1",
+      "file_system": "exFAT",
+      "free_space_in_bytes": 50000000000,
+      "ignore_ownership": "yes",
+      "mount_point": "/Volumes/External Backup",
+      "physical_drive": {
+        "device_name": "Synthetic USB Disk",
+        "is_internal_disk": "no",
+        "media_name": "Synthetic USB Media",
+        "medium_type": "disk",
+        "protocol": "USB",
+        "smart_status": "Verified"
+      },
+      "size_in_bytes": 100000000000,
+      "volume_uuid": "SYN-VOL-0002",
+      "writable": "yes"
+    }
+  ]
+}

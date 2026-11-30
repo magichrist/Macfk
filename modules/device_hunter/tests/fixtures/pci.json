@@ -1,0 +1,15 @@
+{
+  "SPPCIDataType": [
+    {
+      "_name": "Synthetic PCI Express Bus",
+      "_items": [
+        {
+          "_name": "Synthetic Network Controller",
+          "vendor_id": "0x8086",
+          "device_id": "0x1234",
+          "slot_name": "PCI0"
+        }
+      ]
+    }
+  ]
+}

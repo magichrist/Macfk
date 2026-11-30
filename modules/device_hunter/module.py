@@ -2,8 +2,9 @@
 
 DeviceHunter performs a read-only snapshot of peripheral and hardware state:
 USB inventory with vendor/product IDs, storage and external disk inventory,
-Bluetooth and paired device inventory, and iPhone/iPad pairing where
-accessible. It never blocks, ejects, or otherwise modifies any device.
+Bluetooth and paired device inventory, iPhone/iPad pairing where accessible,
+and devices on Thunderbolt/PCI/FireWire buses. It never blocks, ejects, or
+otherwise modifies any device.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from core.contracts import (
     ModuleStatus,
 )
 
-from .collector import collect_devices
+from .collector import DATA_TYPES, collect_devices
 from .detections import run_detections
 from .normalizer import normalize_outcome, observation_to_model
 
@@ -30,6 +31,49 @@ def create_module():
     return DeviceHunter()
 
 
+def _gap_reason(gap: str, errors: list[str]) -> tuple[str, str | None]:
+    """Describe *why* a source failed, and the permission that would close it."""
+    source = gap.removesuffix("_inventory")
+    if source == "paired":
+        source = "pairing"
+    keywords = (
+        source,
+        DATA_TYPES.get(source, "").lower(),
+        "pairing" if source == "pairing" else "",
+    )
+    related = [
+        e for e in errors if any(k and k in e.lower() for k in keywords)
+    ] or errors
+    joined = " ".join(related).lower()
+    if (
+        "permission" in joined
+        or "not readable" in joined
+        or "operation not permitted" in joined
+    ):
+        return (
+            (
+                "Collection restricted by OS permissions (Full Disk Access / TCC); "
+                "the source could not be read"
+            ),
+            "full_disk_access",
+        )
+    if "truncated" in joined:
+        return (
+            "Collector output exceeded the capture cap; partial inventory was discarded",
+            None,
+        )
+    if "not valid json" in joined:
+        return (
+            "Collector returned unparseable data; inventory could not be trusted",
+            None,
+        )
+    if "fixture" in joined:
+        return ("Synthetic fixture for this source is missing or unreadable", None)
+    if "failed" in joined or "unavailable" in joined:
+        return ("Collection command failed or the tool is unavailable", None)
+    return ("Collection source unavailable", None)
+
+
 class DeviceHunter:
     def describe(self) -> dict[str, Any]:
         return {
@@ -39,8 +83,9 @@ class DeviceHunter:
             "description": (
                 "Investigates peripherals and hardware: USB inventory with "
                 "vendor and product IDs, storage and external disk inventory, "
-                "Bluetooth and paired device inventory, and iPhone/iPad pairing "
-                "where accessible. Read-only; never blocks or ejects peripherals."
+                "Bluetooth and paired device inventory, iPhone/iPad pairing "
+                "where accessible, and devices on Thunderbolt/PCI/FireWire buses. "
+                "Read-only; never blocks or ejects peripherals."
             ),
         }
 
@@ -56,11 +101,27 @@ class DeviceHunter:
             for key, value in options.items():
                 if key == "detection" and isinstance(value, dict):
                     config.setdefault("detection", {}).update(value)
+                elif key == "collection" and isinstance(value, dict):
+                    config.setdefault("collection", {}).update(value)
                 else:
                     config[key] = value
 
         fixture_dir = options.get("fixture_dir") if isinstance(options, dict) else None
+        collection_cfg = config.get("collection", {})
+        configured_sources = (
+            collection_cfg.get("sources") if isinstance(collection_cfg, dict) else None
+        )
         sources = options.get("sources") if isinstance(options, dict) else None
+        if sources is None:
+            sources = configured_sources
+        if isinstance(sources, str):
+            sources = [sources]
+        detection_cfg = config.get("detection", {})
+        hints = (
+            detection_cfg.get("storage_name_hints")
+            if isinstance(detection_cfg, dict)
+            else None
+        )
 
         executor = options.get("executor") if isinstance(options, dict) else None
         from core.execution.subprocess_runner import run_command
@@ -71,23 +132,24 @@ class DeviceHunter:
         outcome = await collect_devices(
             executor=executor,
             fixture_dir=fixture_dir,
-            sources=sources,
+            sources=list(sources) if sources else None,
+            storage_name_hints=hints,
         )
 
         observations = normalize_outcome(outcome, module_id=module_id)
-        detection_config = (
-            config.get("detection", {}) if isinstance(config, dict) else {}
-        )
+        detection_config = detection_cfg if isinstance(detection_cfg, dict) else {}
         findings = run_detections(observations, config={"detection": detection_config})
 
-        collection_gaps = [
-            CollectionGap(
-                resource=gap,
-                reason="collection source unavailable or permission restricted",
-                required_permission=None,
+        collection_gaps: list[CollectionGap] = []
+        for gap in outcome.gaps:
+            reason, permission = _gap_reason(gap, outcome.errors)
+            collection_gaps.append(
+                CollectionGap(
+                    resource=gap,
+                    reason=reason,
+                    required_permission=permission,
+                )
             )
-            for gap in outcome.gaps
-        ]
         errors = list(outcome.errors)
         status = (
             ModuleStatus.PARTIAL
@@ -112,10 +174,12 @@ class DeviceHunter:
                 "storage_devices": len(outcome.storage_devices),
                 "bluetooth_devices": len(outcome.bluetooth_devices),
                 "paired_devices": len(outcome.paired_devices),
+                "hardware_components": len(outcome.hardware_components),
                 "observations": len(observations),
                 "findings": len(findings),
                 "collection_gaps": len(collection_gaps),
                 "tools_used": outcome.tools_used,
+                "snapshot_hashes": outcome.snapshot_hashes,
             },
         )
 

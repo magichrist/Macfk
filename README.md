@@ -27,12 +27,32 @@ macfk findings             # list findings (--severity, --module, --search)
 macfk evidence             # list collected evidence (--source)
 macfk reports              # list report types, or: macfk reports module -o r.json
 macfk config               # effective paths and palette (no secrets)
+macfk diff OLD NEW         # what changed between two saved module-result snapshots
 macfk --version
 ```
 
+### Comparing two snapshots
+
+```sh
+macfk run net_hunter -w /tmp/net-001.json
+# ... system changes ...
+macfk run net_hunter -w /tmp/net-002.json
+macfk diff /tmp/net-001.json /tmp/net-002.json
+macfk diff /tmp/net-001.json /tmp/net-002.json --json
+macfk diff /tmp/net-001.json /tmp/net-002.json -w /tmp/changes.json
+```
+
+The diff is offline and read-only. It matches **assets** by identifier (or a
+content fingerprint), never by random UUID or timestamp, so UUID churn is never
+reported as a change. The human view is analyst-oriented: assets added/removed,
+plain-language changed fields, findings opened/changed/closed with severity and
+intel, pivotable asset categories, recommended follow-ups, and coverage/health
+changes. `--json` emits the same information as one structured document. Both
+inputs are left untouched; `-w` writes via the atomic writer.
+
 Available module ids: `system_profiler`, `proc_hunter`, `persistence_hunter`,
 `account_hunter`, `net_hunter`, `log_hunter`, `device_hunter`, `malware_hunter`,
-`file_hunter`, `browser_hunter`, `privacy_hunter`, `hardening_audit`,
+`browser_hunter`, `privacy_hunter`, `hardening_audit`,
 `extension_hunter`, `vuln_hunter`, `forensic_kit`, `data_guard`. Manifests
 (permissions, options, read-only execution) live in `modules/<name>/manifest.yaml`.
 
@@ -48,7 +68,7 @@ borders in structural pink, focus in amber.
 
 - `macfk/` — unified CLI + shared TUI palette (`design.py`).
 - `schemas/`, `core/contracts/` — frozen JSON schemas and shared module interface.
-- `core/` — module manager, execution, storage, detection, findings, event bus.
+- `core/` — module manager, execution, storage, detection, findings, event bus, and `core/diff/` (offline, asset-centric snapshot comparison).
 - `modules/`, `rules/` — investigation modules and declarative YAML detection rules.
 - `apps/workbench/` — Textual TUI; `apps/launcher/` — legacy module runner.
 - `native/`, `integrations/` — Swift components and third-party adapters.

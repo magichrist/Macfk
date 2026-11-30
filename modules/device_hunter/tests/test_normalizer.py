@@ -6,6 +6,7 @@ from core.contracts import Observation
 from modules.device_hunter.models import (
     BluetoothDevice,
     DeviceHunterOutcome,
+    HardwareComponent,
     PairedDevice,
     StorageDevice,
     UsbDevice,
@@ -14,6 +15,14 @@ from modules.device_hunter.normalizer import (
     normalize_outcome,
     observation_to_model,
 )
+
+
+def _schema(name):
+    import json
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parents[3]
+    return json.loads((repo_root / "schemas" / name).read_text())
 
 
 def _usb(**overrides) -> UsbDevice:
@@ -86,3 +95,68 @@ def test_normalize_custom_module_id() -> None:
         DeviceHunterOutcome(usb_devices=[_usb()]), module_id="test_hunter"
     )
     assert obs[0]["module_id"] == "test_hunter"
+
+
+def test_normalize_preserves_real_storage_and_bluetooth_fields() -> None:
+    outcome = DeviceHunterOutcome(
+        storage_devices=[
+            StorageDevice(
+                device_node="disk4s1",
+                mount_point="/Volumes/External Backup",
+                external=True,
+                size_bytes=100_000_000_000,
+                file_system="exFAT",
+                volume_uuid="SYN-VOL-0002",
+                smart_status="Verified",
+                extra={"bsd_name": "disk4s1", "file_system": "exFAT"},
+            )
+        ],
+        bluetooth_devices=[
+            BluetoothDevice(
+                name="Synthetic Keyboard",
+                address="AA:BB:CC:DD:EE:01",
+                connected=True,
+                paired=True,
+                device_type="Keyboard",
+                vendor_id="0x000e",
+            )
+        ],
+    )
+    observations = normalize_outcome(outcome)
+    storage, bluetooth = observations
+    assert storage["attributes"]["size_bytes"] == 100_000_000_000
+    assert storage["attributes"]["file_system"] == "exFAT"
+    assert storage["attributes"]["volume_uuid"] == "SYN-VOL-0002"
+    assert storage["attributes"]["smart_status"] == "Verified"
+    assert bluetooth["attributes"]["device_type"] == "Keyboard"
+    assert bluetooth["attributes"]["vendor_id"] == "0x000e"
+    # Raw collected fields must survive normalization for later pivots.
+    assert "raw_attributes" in bluetooth["attributes"]
+    assert storage["attributes"]["raw_attributes"]["bsd_name"] == "disk4s1"
+
+
+def test_normalize_hardware_components() -> None:
+    outcome = DeviceHunterOutcome(
+        hardware_components=[
+            HardwareComponent(
+                name="Synthetic Thunderbolt Dock",
+                component_type="thunderbolt_device",
+                attributes={"vendor_name_key": "Synthetic Dock Vendor"},
+            )
+        ]
+    )
+    observations = normalize_outcome(outcome)
+    assert len(observations) == 1
+    assert observations[0]["object_type"] == "thunderbolt_device"
+    assert observations[0]["attributes"]["vendor_name_key"] == "Synthetic Dock Vendor"
+    jsonschema.validate(
+        observation_to_model(observations[0]).model_dump(),
+        _schema("observation.schema.json"),
+    )
+
+
+def test_observation_ids_are_deterministic() -> None:
+    outcome = DeviceHunterOutcome(usb_devices=[_usb()])
+    first = normalize_outcome(outcome)
+    second = normalize_outcome(outcome)
+    assert [o["observation_id"] for o in first] == [o["observation_id"] for o in second]

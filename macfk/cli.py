@@ -42,10 +42,9 @@ from typer import Context, Option, Typer
 from typer.core import TyperGroup
 
 from core.analysis import analyse_export
-
+from core.diff import diff_exports
 from macfk import __version__
-from macfk.design import TEXT_MUTED
-from macfk.progress import module_progress
+from macfk.design import AMBER, PHOSPHOR, TEXT_MUTED
 from macfk.output import (
     Column,
     OutputConfig,
@@ -60,6 +59,7 @@ from macfk.output import (
     yes_no,
     yes_no_tone,
 )
+from macfk.progress import module_progress
 
 EXIT_SUCCESS = 0
 EXIT_ERROR = 1
@@ -276,19 +276,19 @@ HUNT_MODULES: dict[str, list[str]] = {
     "persistence": ["persistence_hunter"],
     "network": ["net_hunter"],
     "malware": ["malware_hunter"],
-    "suspicious-files": ["file_hunter", "malware_hunter"],
+    "suspicious-files": ["malware_hunter"],
 }
 
 INSPECT_MODULES: dict[str, list[str]] = {
     "process": ["proc_hunter"],
-    "file": ["file_hunter"],
+    "file": ["malware_hunter"],
     "connection": ["net_hunter"],
 }
 
 MONITOR_MODULES: dict[str, list[str]] = {
     "processes": ["proc_hunter"],
     "network": ["net_hunter"],
-    "filesystem": ["file_hunter"],
+    "filesystem": ["malware_hunter"],
 }
 
 COLLECT_MODULES: dict[str, list[str]] = {
@@ -302,7 +302,6 @@ MODULE_CATEGORY: dict[str, str] = {
     "net_hunter": "Network",
     "malware_hunter": "Malware",
     "persistence_hunter": "Persistence",
-    "file_hunter": "Forensics",
     "forensic_kit": "Forensics",
     "log_hunter": "Forensics",
     "system_profiler": "System Security",
@@ -1997,6 +1996,294 @@ def analyse(
         out.error(error)
     out.summary(coverage["interpretation"], TEXT_MUTED)
 
+    raise typer.Exit(code=EXIT_SUCCESS)
+
+
+# --------------------------------------------------------------------------- diff
+
+
+MAX_DIFF_BYTES = 64 * 1024 * 1024
+
+
+def _load_diff_document(path: str, label: str, out: Renderer) -> dict[str, Any]:
+    """Read and validate one exported module-result document."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        _fail(out, f"cannot read {label} run ({path}): {exc}", code=EXIT_INVALID)
+    if len(text.encode("utf-8")) > MAX_DIFF_BYTES:
+        _fail(out, f"{label} run is too large to diff safely: {path}", code=EXIT_INVALID)
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        _fail(out, f"{label} run is not valid JSON ({path}): {exc}", code=EXIT_INVALID)
+    if not isinstance(payload, dict):
+        _fail(out, f"{label} run must be a JSON object: {path}", code=EXIT_INVALID)
+    if not any(
+        key in payload
+        for key in ("observations", "findings", "statistics", "module_id")
+    ):
+        _fail(
+            out,
+            f"{label} run is not a macfk module-result export: {path}",
+            code=EXIT_INVALID,
+        )
+    return payload
+
+
+def _diff_asset_detail(observation: dict[str, Any]) -> str:
+    """Readable one-line asset summary built from collected attributes."""
+    attributes = observation.get("attributes") or {}
+    raw = attributes.get("raw_attributes") or {}
+    preferred = (
+        "name", "pid", "user", "path", "address", "port", "state", "connected",
+        "external", "mount_point", "volume_uuid", "vendor_id", "product_id",
+        "serial_number", "device_type", "rule_id",
+    )
+    parts: list[str] = []
+    for key in preferred:
+        value = attributes.get(key)
+        if value is None:
+            value = raw.get(key)
+        if value is not None and not isinstance(value, (dict, list)):
+            parts.append(f"{key}={_scalar(value)}")
+    if not parts:
+        parts = [
+            f"{key}={_scalar(value)}"
+            for key, value in list(attributes.items())
+            if not isinstance(value, (dict, list)) and key != "raw_attributes"
+        ][:3]
+    return short(", ".join(parts), 88) if parts else "—"
+
+
+def _diff_finding_assets(finding: dict[str, Any]) -> str:
+    refs = finding.get("assets") or finding.get("related_observations") or []
+    return ", ".join(short(str(ref), 24) for ref in refs[:3]) or "—"
+
+
+@app.command(name="diff")
+def diff(
+    ctx: Context,
+    old: str = typer.Argument(help="Earlier module-result JSON export."),
+    new: str = typer.Argument(help="Later module-result JSON export."),
+) -> None:
+    """Show what changed between two saved module-result snapshots.
+
+    Compares assets by identifier (never by UUID or timestamp), then reports
+    new, removed, and changed assets and findings, an analyst intel summary with
+    pivots, and coverage/health changes. Nothing is collected from the host and
+    neither input file is modified.
+
+    ## Examples
+
+      macfk run net_hunter -w /tmp/net-001.json
+      macfk run net_hunter -w /tmp/net-002.json
+      macfk diff /tmp/net-001.json /tmp/net-002.json
+      macfk diff /tmp/old.json /tmp/new.json --json
+      macfk diff /tmp/old.json /tmp/new.json -w /tmp/changes.json
+
+    ## Output
+
+    Human tables go to stdout; the headline and notes go to stderr. ``--json``
+    emits one structured document on stdout, safe to pipe into ``jq``.
+
+    ## Exit codes
+
+      0 success (including snapshots with differences) · 2 invalid input
+    """
+    write_path = _take_write_path(ctx)
+    out = _out(ctx)
+    before = _load_diff_document(old, "old", out)
+    after = _load_diff_document(new, "new", out)
+    result = diff_exports(before, after, old_source=old, new_source=new)
+
+    if write_path:
+        _write_json_atomic(write_path, result)
+    if out.config.fmt is OutputFormat.JSON:
+        out.json(result)
+        raise typer.Exit(code=EXIT_SUCCESS)
+
+    out.header(f"Diff: {Path(old).name} → {Path(new).name}")
+    out.summary(result["summary"]["headline"])
+    summary = result["summary"]
+    if summary["unchanged"]:
+        out.summary(
+            "No asset, finding, or coverage changes detected — UUID/timestamp "
+            "differences are ignored.",
+            PHOSPHOR,
+        )
+        for note in result["notes"]:
+            out.summary(note, TEXT_MUTED)
+        raise typer.Exit(code=EXIT_SUCCESS)
+
+    status = result["status"]
+    out.summary(
+        f"Run status: {_scalar(status['old'] or '—')} → {_scalar(status['new'] or '—')}",
+        AMBER if status["new"] != status["old"] else TEXT_MUTED,
+    )
+
+    asset_rows: list[dict[str, Any]] = []
+    for kind, marker in (("added", "+ NEW"), ("removed", "− GONE")):
+        for observation in result["observations"][kind]:
+            asset_rows.append({
+                "change": marker,
+                "asset": _scalar(observation.get("object_identifier") or "—"),
+                "type": _scalar(observation.get("object_type") or "—"),
+                "intel": _diff_asset_detail(observation),
+            })
+    if asset_rows:
+        out.rows(
+            asset_rows,
+            [
+                Column("change", "CHANGE", width=9, style=severity_tone("info")),
+                Column("asset", "ASSET", width=40, wrap_at=True),
+                Column("type", "TYPE", width=22),
+                Column("intel", "ASSET DETAILS / INTEL", width=62),
+            ],
+            title="Assets added / removed",
+            wrap=True,
+        )
+
+    changed_rows = [
+        {
+            "asset": _scalar(
+                (entry["new"] or entry["old"]).get("object_identifier") or entry["key"]
+            ),
+            "type": _scalar((entry["new"] or entry["old"]).get("object_type") or "—"),
+            "fields": len(entry["changes"]),
+            "intel": entry["description"],
+        }
+        for entry in result["observations"]["changed"]
+    ]
+    if changed_rows:
+        out.rows(
+            changed_rows,
+            [
+                Column("asset", "ASSET", width=40, wrap_at=True),
+                Column("type", "TYPE", width=22),
+                Column("fields", "FIELDS", width=8),
+                Column("intel", "WHAT CHANGED (AND WHY IT MATTERS)", width=70),
+            ],
+            title="Changed assets",
+            wrap=True,
+        )
+
+    finding_rows: list[dict[str, Any]] = []
+    for kind, marker in (
+        ("added", "OPENED"), ("changed", "CHANGED"), ("removed", "CLOSED"),
+    ):
+        for finding in result["findings"][kind]:
+            # `changed` entries wrap the before/after documents; the others
+            # are the documents themselves.
+            actual = (
+                (finding.get("new") or finding.get("old") or {})
+                if kind == "changed" else finding
+            )
+            intel = (
+                finding.get("description") if kind == "changed"
+                else (actual.get("explanation") or actual.get("description"))
+            )
+            finding_rows.append({
+                "change": marker,
+                "rule": _scalar(actual.get("rule_id") or "—"),
+                "severity": _scalar(actual.get("severity") or "—"),
+                "title": _scalar(actual.get("title") or "—"),
+                "assets": _diff_finding_assets(actual),
+                "intel": short(" ".join(str(intel or "").split()), 160),
+            })
+    if finding_rows:
+        out.rows(
+            finding_rows,
+            [
+                Column("change", "CHANGE", width=11),
+                Column("rule", "RULE", width=24, wrap_at=True),
+                Column("severity", "SEV", width=9, style=severity_tone("info")),
+                Column("title", "FINDING", width=34),
+                Column("assets", "RELATED ASSETS", width=32),
+                Column("intel", "INTEL", width=72),
+            ],
+            title="Findings — opened / changed / closed",
+            wrap=True,
+        )
+
+    pivot_rows = [
+        {
+            "type": category,
+            "new": data["added"]["count"],
+            "gone": data["removed"]["count"],
+            "changed": data["changed"]["count"],
+            "samples": ", ".join(
+                (data["added"]["items"] + data["changed"]["items"]
+                 + data["removed"]["items"])[:3]
+            ),
+        }
+        for category, data in result["pivots"].items()
+    ]
+    if pivot_rows:
+        out.rows(
+            pivot_rows,
+            [
+                Column("type", "PIVOT TYPE", width=18, style=severity_tone("info")),
+                Column("new", "NEW", width=8),
+                Column("gone", "GONE", width=8),
+                Column("changed", "CHANGED", width=10),
+                Column("samples", "SAMPLE ASSETS FOR FOLLOW-UP", width=60),
+            ],
+            title="Key assets / pivots",
+            wrap=True,
+        )
+
+    if result["followups"]:
+        out.rows(
+            [
+                {"n": index, "action": action}
+                for index, action in enumerate(result["followups"], start=1)
+            ],
+            [
+                Column("n", "#", width=5),
+                Column("action", "RECOMMENDED ANALYST FOLLOW-UP", width=96),
+            ],
+            title="What to do next",
+            wrap=True,
+        )
+
+    coverage_rows: list[dict[str, Any]] = []
+    for entry in result["statistics"]:
+        coverage_rows.append({
+            "kind": "statistic",
+            "item": _scalar(entry["name"]),
+            "detail": (
+                f"{_scalar(entry['old'])} → {_scalar(entry['new'])}"
+                + (f" (delta {entry['delta']:+g})" if "delta" in entry else "")
+            ),
+        })
+    for kind, marker in (("added", "gap opened"), ("removed", "gap closed")):
+        for gap in result["collection_gaps"][kind]:
+            coverage_rows.append({
+                "kind": marker,
+                "item": _scalar(gap.get("resource") or "—"),
+                "detail": _scalar(gap.get("reason") or "—"),
+            })
+    for section in ("errors", "warnings"):
+        for kind, marker in (("added", f"{section} added"), ("removed", f"{section} cleared")):
+            for item in result[section][kind]:
+                coverage_rows.append({
+                    "kind": marker, "item": _scalar(item), "detail": "—",
+                })
+    if coverage_rows:
+        out.rows(
+            coverage_rows,
+            [
+                Column("kind", "CHANGE", width=16),
+                Column("item", "ITEM", width=34),
+                Column("detail", "DETAIL / IMPACT ON COVERAGE", width=78),
+            ],
+            title="Coverage and health changes",
+            wrap=True,
+        )
+
+    for note in result["notes"]:
+        out.summary(note, TEXT_MUTED)
     raise typer.Exit(code=EXIT_SUCCESS)
 
 

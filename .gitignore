@@ -9,6 +9,7 @@ env/
 build/
 dist/
 .pytest_cache/
+docs/
 .mypy_cache/
 .ruff_cache/
 .hypothesis/

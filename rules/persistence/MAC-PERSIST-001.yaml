@@ -13,6 +13,9 @@ conditions:
           value: /tmp
         - field: executable.path
           operator: is_under
+          value: /private/tmp
+        - field: executable.path
+          operator: is_under
           value: /private/var/folders
     - field: persistence.enabled
       operator: equals

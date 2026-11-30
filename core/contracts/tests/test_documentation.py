@@ -17,7 +17,6 @@ ARCHITECTURE_MODULES = [
     "PersistenceHunter",
     "PrivacyHunter",
     "HardeningAudit",
-    "FileHunter",
     "LogHunter",
     "AccountHunter",
     "ExtensionHunter",

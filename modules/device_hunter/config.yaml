@@ -7,8 +7,14 @@ detection:
     - "0x05ac:0x1234"   # Apple USB storage example
   # Known-good storage serials that are not flagged.
   known_good_storage_serials: []
-  # Known-good storage serials that are not flagged.
-  known_good_storage_serials: []
+  # Known-good external disks, by volume UUID or device node (bsd_name).
+  known_good_external_storage: []
+  # Known-good Bluetooth devices, by MAC address.
+  known_good_bluetooth_devices: []
+  # Known-good paired iOS devices, by UDID / pairing identifier.
+  known_good_paired_devices: []
+  # Known-good Thunderbolt/FireWire peripherals, by device name or identifier.
+  known_good_hardware_devices: []
   # Storage device name hints used to classify a USB device as storage.
   storage_name_hints:
     - "disk"
@@ -18,11 +24,20 @@ detection:
     - "ssd"
     - "hdd"
     - "sd card"
-  # Flag any newly connected device not seen before (baseline handled externally).
-  flag_new_devices: false
+    - "thumb"
+    - "pendrive"
+    - "memory stick"
+  # Flag newly observed paired devices, unknown Bluetooth devices, and
+  # DMA-capable peripherals. All are informational inventory findings; no
+  # automatic action is taken.
+  flag_new_devices: true
+  flag_unknown_bluetooth: true
 collection:
   sources:
     - usb
     - storage
     - bluetooth
     - pairing
+    - thunderbolt
+    - pci
+    - firewire

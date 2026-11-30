@@ -1,0 +1,20 @@
+{
+  "SPThunderboltDataType": [
+    {
+      "_name": "thunderboltusb4_bus_1",
+      "device_name_key": "Synthetic Mac",
+      "domain_uuid_key": "SYN-DOMAIN-1",
+      "route_string_key": "0",
+      "switch_uid_key": "0x05AC18F800161591",
+      "vendor_name_key": "Synthetic Apple Inc.",
+      "receptacle_1_tag": {
+        "current_speed_key": "Up to 40 Gb/s",
+        "link_status_key": "0x100",
+        "receptacle_id_key": "1",
+        "receptacle_status_key": "receptacle_device_connected",
+        "device_name_key": "Synthetic Thunderbolt Dock",
+        "vendor_name_key": "Synthetic Dock Vendor"
+      }
+    }
+  ]
+}

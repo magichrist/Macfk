@@ -1,0 +1,48 @@
+{
+  "SPUSBDataType": [
+    {
+      "_name": "USB 3.1 Bus",
+      "host_controller": "Synthetic USBXHCI",
+      "_items": [
+        {
+          "_name": "USB 3.1 Hub",
+          "vendor_id": "0x05ac (Synthetic Apple Inc.)",
+          "product_id": "0x8101",
+          "serial_number": "SYN-HUB-001",
+          "manufacturer": "Synthetic Apple Inc.",
+          "usb_version": "3.10",
+          "bcd_device": "1.00",
+          "device_speed": "speed_super_speed",
+          "location_id": "0x01100000",
+          "_items": [
+            {
+              "_name": "Synthetic USB Drive",
+              "vendor_id": "0x0781 (Synthetic SanDisk Corp.)",
+              "product_id": "0x5581",
+              "serial_number": "SYN-STICK-0001",
+              "manufacturer": "Synthetic SanDisk Corp.",
+              "usb_version": "2.00",
+              "device_speed": "speed_high",
+              "location_id": "0x01400000",
+              "_items": [
+                {
+                  "_name": "Disk",
+                  "bsd_name": "disk9",
+                  "media": "SYNTHETIC USB DRIVE"
+                }
+              ]
+            },
+            {
+              "_name": "Synthetic Keyboard",
+              "vendor_id": "0x046d (Synthetic Logitech)",
+              "product_id": "0xc52b",
+              "manufacturer": "Synthetic Logitech",
+              "device_speed": "speed_full",
+              "location_id": "0x01500000"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
