@@ -1,37 +1,90 @@
-# MacSOC
+<center>
 
-Local-first, read-only macOS security investigation workbench. Python orchestrates
-modules, detection, storage, and reporting; Swift handles native macOS APIs.
-Supports Apple Silicon and Intel. No blocking, authorization decisions, file
-deletion, or automatic remediation.
+# ✦ MacSOC ✦
 
-## Setup
+*Local-first, read-only macOS security investigation — cozy terminal, serious forensics.*
+
+</center>
+
+MacSOC is a modular blue-team and DFIR workbench for macOS. Python orchestrates
+collection, normalization, detection, storage and reporting; an optional Swift
+track covers native macOS APIs. It runs on Apple Silicon and Intel, and it never
+blocks a process, deletes a file, changes a permission, or remediates anything.
+Every module is a read-only snapshot. When evidence cannot be read, the result
+says so instead of pretending the host is clean.
+
+## ✧ At a glance
+
+| | |
+|---|---|
+| **Modules** | 15, each with a manifest, config and declarative YAML rules |
+| **Interfaces** | keyboard-driven Textual TUI and one `macfk` CLI |
+| **Outputs** | findings, evidence references, observations, collection gaps |
+| **Workflows** | run → export → analyse → diff |
+| **Posture** | read-only, failure-isolated, evidence-backed |
 
 ```sh
-scripts/dev_setup.sh          # creates .venv, installs the package + `macfk` command
+macfk tools list                       # one table: all 15 modules + health
+macfk run proc_hunter                  # human summary on stdout, progress on stderr
+macfk run net_hunter -w /tmp/net.json  # whole ModuleResult as raw JSON
+macfk analyse /tmp/net.json            # fact-only forensic report, no live collection
 ```
 
-Requires Python 3.12+. The pinned `.venv` is authoritative; use `.venv/bin/macfk`
-or `.venv/bin/python -m macfk` for every command below.
+## ♡ Get started
 
-## Usage — one command controls everything
+Requires Python 3.12+ on macOS. The pinned `.venv` is authoritative — use
+`.venv/bin/macfk` or `.venv/bin/python -m macfk` for every command below.
 
 ```sh
-macfk                      # launch the keyboard-driven Textual workbench (TUI)
-macfk tui                  # same, explicit
-macfk modules              # list the 16 investigation modules + health
-macfk run proc_hunter      # run one module by id; prints a ModuleResult as JSON
-macfk validate             # validate every manifest against the frozen schema
-macfk doctor               # health: modules, DB integrity, permissions
-macfk findings             # list findings (--severity, --module, --search)
-macfk evidence             # list collected evidence (--source)
-macfk reports              # list report types, or: macfk reports module -o r.json
-macfk config               # effective paths and palette (no secrets)
-macfk diff OLD NEW         # what changed between two saved module-result snapshots
-macfk --version
+scripts/dev_setup.sh          # creates .venv, installs the package + `macfk`
+.venv/bin/macfk --version     # macfk 0.1.0
 ```
 
-### Comparing two snapshots
+A first investigation in three steps:
+
+```sh
+macfk run persistence_hunter -w /tmp/persist-01.json
+macfk analyse /tmp/persist-01.json
+macfk config                  # effective paths, database and palette
+```
+
+## ✦ Features
+
+**Snapshot modules, not guesses.** Each module owns one slice of the host and
+returns the same contract: observations, findings, read-only evidence references,
+warnings, errors and collection gaps.
+
+| Category | Modules |
+|---|---|
+| Processes | `proc_hunter` |
+| Network | `net_hunter` |
+| Malware | `malware_hunter` |
+| Persistence | `persistence_hunter` |
+| Privacy | `account_hunter`, `browser_hunter`, `extension_hunter`, `privacy_hunter` |
+| Forensics | `log_hunter`, `forensic_kit`, `data_guard` |
+| System Security | `system_profiler`, `hardening_audit`, `device_hunter`, `vuln_hunter` |
+
+**Command families** (the old `modules`, `list`, `reports`, `doctor` and `validate`
+aliases still work, but print a deprecation note):
+
+```sh
+macfk scan host               # host security assessment
+macfk hunt malware            # targeted threat hunting
+macfk inspect process 4242    # deep-dive on one entity
+macfk monitor processes       # read-only snapshot, not continuous telemetry
+macfk collect logs            # artifact collection
+macfk findings list --severity HIGH
+macfk cases list
+macfk report host
+```
+
+**Export, analyse, compare.** `-w`/`--write` writes the complete raw
+`ModuleResult` — findings, evidence, observations, gaps, warnings, errors and
+statistics — as deterministic, diff-friendly JSON. `analyse` reads that file
+offline and renders findings, supporting evidence, pivot entities, a timeline,
+collection statistics and collection gaps. It never recommends actions or
+invents investigation steps. `diff` compares two snapshots by asset identity or
+content fingerprint, so random UUID churn is never reported as a change.
 
 ```sh
 macfk run net_hunter -w /tmp/net-001.json
@@ -39,53 +92,131 @@ macfk run net_hunter -w /tmp/net-001.json
 macfk run net_hunter -w /tmp/net-002.json
 macfk diff /tmp/net-001.json /tmp/net-002.json
 macfk diff /tmp/net-001.json /tmp/net-002.json --json
-macfk diff /tmp/net-001.json /tmp/net-002.json -w /tmp/changes.json
 ```
 
-The diff is offline and read-only. It matches **assets** by identifier (or a
-content fingerprint), never by random UUID or timestamp, so UUID churn is never
-reported as a change. The human view is analyst-oriented: assets added/removed,
-plain-language changed fields, findings opened/changed/closed with severity and
-intel, pivotable asset categories, recommended follow-ups, and coverage/health
-changes. `--json` emits the same information as one structured document. Both
-inputs are left untouched; `-w` writes via the atomic writer.
+**Machine formats.** `--json`, `--jsonl`, `--csv`, `--plain`, `--markdown` and
+`--html` can be placed before or after the subcommand. `-f/--format` is the
+explicit form. Interactive progress goes to stderr and is disabled for machine
+formats and `--quiet`, so piped output stays clean.
 
-Available module ids: `system_profiler`, `proc_hunter`, `persistence_hunter`,
-`account_hunter`, `net_hunter`, `log_hunter`, `device_hunter`, `malware_hunter`,
-`browser_hunter`, `privacy_hunter`, `hardening_audit`,
-`extension_hunter`, `vuln_hunter`, `forensic_kit`, `data_guard`. Manifests
-(permissions, options, read-only execution) live in `modules/<name>/manifest.yaml`.
+## ⟡ How it works
 
-**Workbench keys:** `1`–`7` switch views (overview/tools/findings/timeline/evidence/
-reports/settings), `/` focuses search, `Tab` cycles focus, `Esc` backs out,
-`Enter` opens detail, `q` quits. The TUI uses the TUI-Maker palette — no blue,
-borders in structural pink, focus in amber.
+Every module follows the same path:
 
-**Native components** (optional, independent track): see
-`native/docs/native-install.md`. Endpoint Security collection is notification-only.
+```text
+manifest + config.yaml
+        ↓
+collector ── read-only OS queries, argument arrays, timeouts
+        ↓
+normalizer ── shared Observation shape
+        ↓
+detection engine ── declarative YAML rules
+        ↓
+ModuleResult ── findings + evidence + gaps + statistics
+        ↓
+run (stdout) / -w (raw JSON) / analyse (offline report) / diff (delta)
+```
 
-## Layout
+A few boundaries worth remembering:
 
-- `macfk/` — unified CLI + shared TUI palette (`design.py`).
-- `schemas/`, `core/contracts/` — frozen JSON schemas and shared module interface.
-- `core/` — module manager, execution, storage, detection, findings, event bus, and `core/diff/` (offline, asset-centric snapshot comparison).
-- `modules/`, `rules/` — investigation modules and declarative YAML detection rules.
-- `apps/workbench/` — Textual TUI; `apps/launcher/` — legacy module runner.
-- `native/`, `integrations/` — Swift components and third-party adapters.
-- `docs/First.md` — full product specification; `docs/plans/` — execution plans.
+- **A partial result says it is partial.** Unreadable paths, permission limits,
+  timeouts and capped captures become `collection_gaps` and `PARTIAL`, never a
+  silent `SUCCESS`.
+- **Unknown is not zero.** Missing evidence is reported as missing; it is not
+  converted into an empty finding set.
+- **Evidence is a reference, not a copy.** Modules hash and describe files in
+  place; they never copy collected artifacts into the report.
+- **Rules are data.** Detection rules are YAML validated against a frozen
+  schema. No executable code is loaded from rule files.
+- **Snapshots are not streams.** `monitor` and `data_guard` take bounded
+  snapshots or analyse supplied events; neither claims continuous telemetry.
 
-## Development
+## ☾ Configuration
+
+Per-module defaults live in `modules/<name>/config.yaml`; runtime options
+override them. A few settings that change real behavior:
+
+| Setting | Default | Effect |
+|---|---|---|
+| `log_hunter.collection.last` | `5m` | Debug-inclusive lookback window |
+| `log_hunter.collection.debug` | `true` | include Debug-level messages |
+| `log_hunter.collection.timeout` | `240` | seconds allowed for the capture |
+| `malware_hunter.scan.paths` | `/tmp`, LaunchAgents/LaunchDaemons, `/usr/local/bin` | executable scan roots |
+| `malware_hunter.scanners.enable_yara` / `enable_clamav` | `true` | optional scanners; absence becomes one warning, not a crash |
+
+`macfk config` shows the effective version, module directory, database path and
+palette without printing secrets.
+
+## ◈ Architecture
+
+```text
+macfk/              unified CLI, output renderer, stderr progress
+core/               module manager, execution, detection, storage, findings,
+                    contracts, normalization, and core/diff (offline comparison)
+schemas/            frozen JSON schemas for contracts and detection rules
+modules/            15 investigation modules (collector/normalizer/detections/module)
+rules/              declarative YAML rules, grouped by domain
+apps/workbench/     Textual TUI
+apps/launcher/      legacy module runner
+integrations/       optional YARA and ClamAV adapters
+native/             optional Swift components; see native/docs/native-install.md
+```
+
+`core/contracts` defines the shared `ModuleResult`, `Observation`, `Finding` and
+`Evidence` shapes. The manager validates every manifest and result against the
+schemas, and isolates failures so one broken module cannot take down the
+workbench. Native Endpoint Security collection is notification-only.
+
+The TUI uses the TUI-Maker palette — no blue, structural pink borders, amber
+focus. Press `g` then `o`/`i`/`f`/`t`/`e`/`T` to jump to overview, investigations,
+findings, timeline, evidence or tools. `/` focuses search, `Tab` cycles focus,
+`Esc` backs out, `Enter` opens detail, `q` quits, `?` shows help.
+
+## 🧪 Tests & checks
 
 ```sh
-scripts/test.sh core/contracts/   # scoped tests: always pass an explicit path
-ruff check .                      # lint
-ruff format .                     # formatting
-.venv/bin/python -m pytest -q     # full suite (release validation only)
+scripts/test.sh core/contracts/        # scoped tests; an explicit path is required
+ruff check .                           # lint
+ruff format .                          # formatting
+.venv/bin/python -m pytest -q          # full suite (release validation only)
 ```
 
-Write synthetic fixtures only — never use the developer's Mac as test data.
-See `CONTRIBUTING.md` for ownership/test conventions.
+Write synthetic fixtures only — the developer's Mac is never the test dataset.
+See `CONTRIBUTING.md` for ownership and test conventions.
+
+Honest note: at the time of writing, `python -m pytest tests core modules -q`
+reports **986 passed** and **6 failures** in
+`core/contracts/tests/test_documentation.py`. Those failures are missing-file
+errors for `docs/ARCHITECTURE.md`, ADRs and architecture notes that are not
+present in this checkout — they do not indicate a failing module.
+
+## ⚠ Known limitations
+
+- Collection is a snapshot. No module provides continuous endpoint telemetry.
+- Protected areas (TCC databases, `/var/db/lockdown`, some log and preference
+  stores) require Full Disk Access; without it they appear as gaps, not as
+  clean results.
+- Optional scanners are optional. YARA and ClamAV are detected at runtime; if
+  absent, the module records one warning and still reports other evidence.
+- A Debug-inclusive `log_hunter` window is large: the default 5 minutes emits
+  roughly 500k records and a ~650 MB export. Widening `collection.last` can hit
+  the 1M-line runaway guard, which is reported as a `PARTIAL` collection gap.
+- `data_guard` only analyses file events supplied to it; a plain run has no
+  events to judge and says so.
+- Unsigned, temporary or unusual files are leads, not verdicts. Findings are
+  facts with confidence levels, not proof of compromise.
+
+## ♡ Troubleshooting
+
+| Symptom | Cause | Next step |
+|---|---|---|
+| `run` reports `PARTIAL` with collection gaps | protected or missing source | read the gap's `required_permission`; grant Full Disk Access or narrow the path |
+| `analyse` exits 2 | input is not a module-result export | run `macfk run <id> -w file.json` first |
+| `log_hunter` says "record cap" | window too wide for the guard | lower `collection.last` or disable `collection.debug` |
+| No findings, but many observations | rules matched no suspicious fact | check `macfk tools info <id>` and the module's `rules/` directory |
+| TUI colors look flat | terminal palette or `--no-color` | use a truecolor terminal; drop `--no-color` |
+| `macfk` not found | package not installed in the active env | run `scripts/dev_setup.sh` and use `.venv/bin/macfk` |
 
 ## License
 
-MIT — see `LICENSE`.
+MIT — see `LICENSE` (Copyright 2026 MacSOC project).
