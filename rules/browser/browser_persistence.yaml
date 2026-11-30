@@ -1,0 +1,30 @@
+id: MAC-BROWSER-PERSISTENCE-001
+name: Browser-referencing persistence item
+version: 1
+severity: MEDIUM
+confidence: MEDIUM
+scope:
+  module: browser_hunter
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: browser_persistence
+    - field: references_browser
+      operator: equals
+      value: true
+explanation: >
+  A persistence item (for example a launchd plist) references a browser
+  executable. Legitimate browser updaters and helpers do this, but browser
+  auto-start entries are also a common persistence technique, so the item
+  warrants provenance checks.
+false_positive_notes:
+  - Browser updater and crash-report helper agents
+  - Managed enterprise browser agents
+recommended_actions:
+  - Inspect the plist label, program and owning user
+  - Verify the referenced binary signature and timestamp
+  - Correlate with extension and native messaging host observations
+references: []
+tests:
+  - modules/browser_hunter/tests/fixtures/browser_persistence_observation.json

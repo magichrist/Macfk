@@ -13,6 +13,7 @@ from system_profiler.collector import (
     collect_hardware,
     collect_os_info,
     collect_posture_check,
+    collect_services,
     collect_storage,
     is_security_software,
     parse_admin_members,
@@ -50,6 +51,27 @@ def _text(name: str) -> str:
 
 
 # ------------------------------------------------------------------ parsing
+
+
+def test_collect_services_uses_argument_array() -> None:
+    """A bare string command made the runner treat '/' as the executable."""
+    calls: list[list[str]] = []
+
+    async def executor(command, **kwargs):
+        calls.append(list(command))
+        return SubprocessResult(
+            command=command,
+            exit_code=0,
+            stdout="PID\tStatus\tLabel\n-\t0\tcom.apple.example\n",
+            stderr="",
+            timed_out=False,
+            output_truncated=False,
+            duration_seconds=0.0,
+        )
+
+    outcome = _run(collect_services(executor))
+    assert calls[0] == ["/bin/launchctl", "list"]
+    assert any(s.label == "com.apple.example" for s in outcome["services"])
 
 
 def test_parse_sw_vers_macos_14():

@@ -15,6 +15,7 @@ All subprocess execution uses argument arrays only (never ``shell=True``).
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 import hashlib
 import os
@@ -388,21 +389,28 @@ async def collect(
     except Exception as exc:
         errors.append(f"ps: {type(exc).__name__}: {exc}")
 
-    # Code signing per unique executable.
-    code_signing: dict[str, CodeSigningInfo] = {}
-    for meta in executables.values():
-        try:
-            info = await _codesign_for(
-                meta.path, fixture_dir=fixture_dir, timeout=timeout
-            )
-            if info.signed and meta.path not in missing:
-                info.notarized = await _notarized_for(
+    # Code signing per unique executable. spctl costs ~1s per binary when run
+    # serially; a bounded pool keeps the snapshot fast without flooding the
+    # Gatekeeper daemon. gather() preserves deterministic ordering.
+    semaphore = asyncio.Semaphore(16)
+
+    async def _inspect(meta: ExecutableMeta) -> tuple[str, CodeSigningInfo]:
+        async with semaphore:
+            try:
+                info = await _codesign_for(
                     meta.path, fixture_dir=fixture_dir, timeout=timeout
                 )
-            code_signing[meta.path] = info
-        except Exception as exc:
-            errors.append(f"codesign {meta.path}: {type(exc).__name__}: {exc}")
-            code_signing[meta.path] = CodeSigningInfo()
+                if info.signed and meta.path not in missing:
+                    info.notarized = await _notarized_for(
+                        meta.path, fixture_dir=fixture_dir, timeout=timeout
+                    )
+                return meta.path, info
+            except Exception as exc:
+                errors.append(f"codesign {meta.path}: {type(exc).__name__}: {exc}")
+                return meta.path, CodeSigningInfo()
+
+    inspected = await asyncio.gather(*[_inspect(m) for m in executables.values()])
+    code_signing: dict[str, CodeSigningInfo] = dict(inspected)
 
     return ProcessOutcome(
         processes=processes,

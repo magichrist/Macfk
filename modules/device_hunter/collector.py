@@ -538,7 +538,8 @@ async def _collect_pairing(
     """Collect paired-device records from lockdown (fixture or live).
 
     Returns ``(records, tools_used, errors, gaps)``. A missing directory means
-    "no paired devices" and is not a failure; an unreadable directory is.
+    "no paired devices" and is not a failure; an unreadable directory is a
+    collection gap that requires Full Disk Access.
     """
     tools: list[str] = []
     errors: list[str] = []
@@ -584,11 +585,9 @@ async def _collect_pairing(
                 errors.append(f"could not read pairing record {plist_path.name}: {exc}")
                 gaps.append(_gap_name("pairing"))
     if denied and (not accessible or errors):
+        # Permission-restricted lockdown data is a collection gap with an FDA
+        # requirement, not a module error; the gap already explains the cause.
         gaps.append(_gap_name("pairing"))
-        errors.append(
-            "lockdown pairing directory not readable (permission restricted): "
-            + "; ".join(denied)
-        )
     return records, tools, errors, gaps
 
 

@@ -1,0 +1,37 @@
+id: MAC-BROWSER-EXTENSION-BROAD-ACCESS-001
+name: Browser extension with broad web access
+version: 1
+severity: LOW
+confidence: LOW
+scope:
+  module: browser_hunter
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: browser_extension
+    - any:
+        - field: permissions
+          operator: contains
+          value: "<all_urls>"
+        - field: permissions
+          operator: contains
+          value: webRequest
+        - field: permissions
+          operator: contains
+          value: declarativeNetRequestWithHostAccess
+explanation: >
+  A browser extension declares permissions that allow it to observe or modify
+  web traffic across sites. Many legitimate privacy, ad-blocking and
+  productivity extensions request these permissions, so this is an
+  investigation lead rather than a malware indicator.
+false_positive_notes:
+  - Ad blockers and privacy extensions require webRequest permissions
+  - Enterprise monitoring and accessibility extensions
+recommended_actions:
+  - Confirm the extension is expected for this user and browser profile
+  - Review the extension store listing, version and update URL
+  - Correlate with native messaging hosts and download provenance
+references: []
+tests:
+  - modules/browser_hunter/tests/fixtures/extension_broad_access_observation.json

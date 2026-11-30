@@ -8,8 +8,8 @@ scope:
 conditions:
   all:
     - field: executable.path
-      operator: exists
-      value: true
+      operator: matches
+      value: '^/'
     - field: executable.exists
       operator: equals
       value: false

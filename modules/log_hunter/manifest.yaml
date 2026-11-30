@@ -13,7 +13,7 @@ platform:
 execution:
   mode: snapshot
   read_only: true
-  timeout: 300
+  timeout: 420
 permissions:
   root: optional
   full_disk_access: optional

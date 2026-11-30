@@ -233,4 +233,6 @@ def test_unreadable_pairing_dir_is_a_gap(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(collector.os, "scandir", fake_scandir)
     outcome = _run(collect_devices(sources=["pairing"]))
     assert "paired_device_inventory" in outcome.gaps
-    assert any("permission" in err.lower() for err in outcome.errors), outcome.errors
+    # Permission restrictions are reported as a gap (with FDA requirement),
+    # not as a module error that duplicates the gap.
+    assert not any("permission" in err.lower() for err in outcome.errors)

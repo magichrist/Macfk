@@ -27,7 +27,7 @@ from .models import (
 )
 
 _LSOF = "/usr/sbin/lsof"
-_NETSTAT = "/usr/bin/netstat"
+_NETSTAT = "/usr/sbin/netstat"
 _IFCONFIG = "/sbin/ifconfig"
 _SCUTIL = "/usr/sbin/scutil"
 _ROUTE = "/sbin/route"
@@ -335,27 +335,52 @@ async def collect_network_config(executor=run_command) -> dict[str, Any]:
         errors.append(f"firewall state unavailable: {result.error or result.stderr}")
         gaps.append("firewall_configuration")
 
-    # Proxies via networksetup (best-effort; services enumerated from ifconfig names).
+    # Proxies via networksetup. `networksetup -getproxies` is not a valid
+    # command on macOS; services must be read from -listallnetworkservices and
+    # probed with -getwebproxy / -getsecurewebproxy (interface names like en0
+    # are not network service names). Best-effort: failures are recorded, not
+    # allowed to abort the rest of collection.
     proxies: list[ProxyConfig] = []
-    service_names = [iface.name for iface in interfaces if iface.name.startswith("en")]
-    for service in service_names[:3]:  # cap to avoid excessive probing
-        result = await executor([_NETWORKSETUP, "-getproxies", service], timeout=15.0)
-        tools_used.append("networksetup")
-        if result.succeeded:
-            enabled = "Enabled: Yes" in result.stdout
-            http = _extract_proxy_value(result.stdout, "HTTP Proxy:")
-            https = _extract_proxy_value(result.stdout, "HTTPS Proxy:")
+    service_result = await executor(
+        [_NETWORKSETUP, "-listallnetworkservices"], timeout=15.0
+    )
+    tools_used.append("networksetup")
+    if not service_result.succeeded:
+        detail = (
+            service_result.error
+            or service_result.stderr.strip()
+            or f"exit {service_result.exit_code}"
+        )
+        errors.append(f"network service enumeration unavailable: {detail}")
+    else:
+        service_names = [
+            line.strip().lstrip("* ").strip()
+            for line in service_result.stdout.splitlines()
+            if line.strip() and "denotes that" not in line
+        ]
+        for service in service_names[:3]:  # cap to avoid excessive probing
+            web = await executor(
+                [_NETWORKSETUP, "-getwebproxy", service], timeout=15.0
+            )
+            secure = await executor(
+                [_NETWORKSETUP, "-getsecurewebproxy", service], timeout=15.0
+            )
+            details = [
+                r.error or r.stderr.strip() or f"exit {r.exit_code}"
+                for r in (web, secure)
+                if not r.succeeded
+            ]
+            if details:
+                errors.append(f"proxy config for {service} unavailable: {'; '.join(details)}")
             proxies.append(
                 ProxyConfig(
                     service=service,
-                    enabled=enabled,
-                    http_proxy=http,
-                    https_proxy=https,
+                    enabled=any(
+                        "Enabled: Yes" in r.stdout for r in (web, secure)
+                    ),
+                    http_proxy=_extract_proxy_endpoint(web.stdout),
+                    https_proxy=_extract_proxy_endpoint(secure.stdout),
                 )
-            )
-        else:
-            errors.append(
-                f"proxy config for {service} unavailable: {result.error or result.stderr}"
             )
 
     # VPN / network hardware via system_profiler (best-effort).
@@ -383,12 +408,17 @@ async def collect_network_config(executor=run_command) -> dict[str, Any]:
     }
 
 
-def _extract_proxy_value(text: str, label: str) -> str | None:
+def _extract_proxy_endpoint(text: str) -> str | None:
+    """Return ``host:port`` from ``networksetup -getwebproxy`` output."""
+    server = port = None
     for line in text.splitlines():
-        if label in line:
-            value = line.split(label, 1)[1].strip()
-            return value or None
-    return None
+        if line.startswith("Server:"):
+            server = line.split(":", 1)[1].strip() or None
+        elif line.startswith("Port:"):
+            port = line.split(":", 1)[1].strip() or None
+    if not server:
+        return None
+    return f"{server}:{port}" if port else server
 
 
 def _extract_vpns(text: str) -> list[VpnConfig]:

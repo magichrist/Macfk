@@ -1,0 +1,16 @@
+{
+  "observation_id": "obs-browser-persistence",
+  "module_id": "browser_hunter",
+  "source": "browser_hunter",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "browser_persistence",
+  "object_identifier": "/Users/alice/Library/LaunchAgents/com.example.browser.plist",
+  "attributes": {
+    "module_version": "1.0.0",
+    "plist_path": "/Users/alice/Library/LaunchAgents/com.example.browser.plist",
+    "label": "com.example.browser",
+    "program": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "references_browser": true
+  },
+  "evidence_reference": "browser_hunter:persistence:com.example.browser"
+}

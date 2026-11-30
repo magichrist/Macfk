@@ -257,6 +257,42 @@ def test_collect_network_config_success() -> None:
     assert len(config["errors"]) >= 1  # networksetup probe failed -> error recorded
 
 
+def test_proxy_collection_uses_valid_networksetup_commands() -> None:
+    """`-getproxies` is not a macOS command; service names must be enumerated."""
+    calls: list[list[str]] = []
+
+    def result(stdout: str = "") -> SubprocessResult:
+        return SubprocessResult(
+            command=[],
+            exit_code=0,
+            stdout=stdout,
+            stderr="",
+            timed_out=False,
+            output_truncated=False,
+            duration_seconds=0.1,
+        )
+
+    async def executor(command, *, timeout=30.0, max_output=1_048_576):
+        calls.append(list(command))
+        if command[-1] == "-listallnetworkservices":
+            return result("Wi-Fi\nThunderbolt Bridge\n")
+        if "-getwebproxy" in command:
+            return result("Enabled: Yes\nServer: proxy.example\nPort: 8080\n")
+        if "-getsecurewebproxy" in command:
+            return result("Enabled: No\n")
+        if "-rn" in command:
+            return result("Routing tables\n")
+        return result()
+
+    config = _run(collect_network_config(executor=executor))
+    assert ["/usr/sbin/networksetup", "-listallnetworkservices"] in calls
+    assert ["/usr/sbin/networksetup", "-getwebproxy", "Wi-Fi"] in calls
+    assert not any("-getproxies" in call for call in calls)
+    assert "/usr/sbin/netstat" in [call[0] for call in calls if call]
+    assert config["proxies"][0].http_proxy == "proxy.example:8080"
+    assert config["errors"] == []
+
+
 def test_collect_network_config_missing_tool_partial_gap() -> None:
     result = SubprocessResult(
         command=[],

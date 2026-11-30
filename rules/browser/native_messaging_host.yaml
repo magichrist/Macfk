@@ -1,0 +1,30 @@
+id: MAC-BROWSER-NATIVE-MESSAGING-001
+name: Browser native messaging host registered
+version: 1
+severity: LOW
+confidence: LOW
+scope:
+  module: browser_hunter
+conditions:
+  all:
+    - field: object_type
+      operator: equals
+      value: native_messaging_host
+    - field: allowed_origins
+      operator: exists
+      value: true
+explanation: >
+  A native messaging host is registered for a browser, allowing a browser
+  extension to exchange messages with a local helper application. This is a
+  fact about the browser surface, not evidence of compromise: password
+  managers, developer tools and accessibility helpers commonly register one.
+false_positive_notes:
+  - Password managers and productivity extensions with local helpers
+  - Developer tooling bridges (for example code editor or AI assistants)
+recommended_actions:
+  - Identify the helper binary and its code signature
+  - Review the registered extension identifiers and their permissions
+  - Correlate with process execution and persistence evidence
+references: []
+tests:
+  - modules/browser_hunter/tests/fixtures/native_messaging_host_observation.json

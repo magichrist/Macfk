@@ -505,7 +505,7 @@ async def collect_logs(
     event_types: list[str] | None = None,
     custom_predicate: str | None = None,
     limit: int | None = None,
-    timeout: float = 120.0,
+    timeout: float = 240.0,
     debug: bool = False,
 ) -> LogHunterOutcome:
     """Collect Unified Log entries and return a :class:`LogHunterOutcome`.
@@ -559,7 +559,7 @@ async def collect_logs(
         tools_used.append("log")
         # An unbounded `log show` scans the whole store and stalls until the
         # timeout, yielding nothing. Defaults to a bounded recent window.
-        window = last or ("15m" if start_time is None and end_time is None else None)
+        window = last or ("5m" if start_time is None and end_time is None else None)
         cmd = _build_log_show_command(
             start_time=start_time,
             end_time=end_time,

@@ -20,8 +20,11 @@ service activations.
 
 LogHunter uses macOS ``log`` command-line tooling (the OSLogStore command-line
 fallback per First.md §8.5). Collection is a **snapshot**, not continuous
-telemetry: by default it reads the last 15 minutes and includes Debug-level
-messages (which `log show` omits unless `--debug` is passed). No Endpoint
+telemetry: by default it reads the last 5 minutes and includes Debug-level
+messages (which `log show` omits unless `--debug` is passed). A Debug-inclusive
+15-minute window can exceed one million lines on a busy host; widening
+`collection.last` may hit the runaway guard and is then reported as a
+collection gap (`PARTIAL`), never as a clean success. No Endpoint
 Security stream is consumed here. The exact window, log level, record count,
 duration and any output-cap truncation are recorded in `statistics`, and a
 truncated capture is reported as a collection gap — never as a clean success.

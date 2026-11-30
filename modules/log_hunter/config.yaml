@@ -25,12 +25,15 @@ collection:
   debug: true
   # Maximum number of log records to return per run (0 = no cap).
   limit: 0
+  # A Debug-inclusive 15-minute snapshot emits hundreds of thousands of lines;
+  # give the read-only capture enough time before reporting a gap.
+  timeout: 240
   # Time range (ISO-8601 UTC). Empty = use the bounded `last` window below.
   start_time: null
   end_time: null
   # Bounded lookback when no explicit range is given. An unbounded `log show`
   # stalls until timeout and collects nothing; a snapshot must have a scope.
-  last: "15m"
+  last: "5m"
   # Process name / subsystem filters (substring match, case-insensitive).
   process_filter: null
   subsystem_filter: null

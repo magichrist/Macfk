@@ -52,13 +52,21 @@ def test_read_plist_not_a_dict(tmp_path):
     [
         ("/Library/LaunchDaemons/com.apple.x.plist", "system"),
         ("/System/Library/LaunchDaemons/com.apple.x.plist", "system"),
-        ("/System/Library/LaunchAgents/com.apple.x.plist", "system"),
+        ("/System/Library/LaunchAgents/com.apple.x.plist", "gui"),
         ("/Library/LaunchAgents/com.example.x.plist", "gui"),
         ("/somewhere/else/com.example.x.plist", "other"),
     ],
 )
 def test_domain_for_path(path, expected):
     assert collector._domain_for_path(Path(path)) == expected
+
+
+def test_bare_launchd_executable_name_is_resolved() -> None:
+    """Bare ProgramArguments names are PATH lookups, not missing binaries."""
+    assert collector._resolve_launchd_executable("sudo") == "/usr/bin/sudo"
+    assert collector._resolve_launchd_executable("rpcsvchost") == "/usr/libexec/rpcsvchost"
+    assert collector._resolve_launchd_executable("no_such_binary_xyz") == "no_such_binary_xyz"
+    assert collector._resolve_launchd_executable("/tmp/agent") == "/tmp/agent"
 
 
 def test_domain_for_path_user_domain(monkeypatch):

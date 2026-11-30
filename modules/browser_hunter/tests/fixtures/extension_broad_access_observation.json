@@ -1,0 +1,19 @@
+{
+  "observation_id": "obs-extension-broad-access",
+  "module_id": "browser_hunter",
+  "source": "browser_hunter",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "browser_extension",
+  "object_identifier": "/Users/alice/Library/Application Support/Google/Chrome/Default/Extensions/abcdefghijklmnop/1.0_0/manifest.json",
+  "attributes": {
+    "module_version": "1.0.0",
+    "browser": "com.google.Chrome",
+    "extension_id": "abcdefghijklmnopabcdefghijklmnop",
+    "name": "Example Web Helper",
+    "version": "1.0",
+    "permissions": ["storage", "webRequest", "declarativeNetRequestWithHostAccess"],
+    "path": "/Users/alice/Library/Application Support/Google/Chrome/Default/Extensions/abcdefghijklmnop/1.0_0/manifest.json",
+    "update_url": "https://clients2.google.com/service/update2/crx"
+  },
+  "evidence_reference": "browser_hunter:extension:abcdefghijklmnop"
+}

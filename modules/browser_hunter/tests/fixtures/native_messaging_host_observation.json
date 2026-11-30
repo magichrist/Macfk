@@ -1,0 +1,16 @@
+{
+  "observation_id": "obs-native-messaging",
+  "module_id": "browser_hunter",
+  "source": "browser_hunter",
+  "timestamp": "2026-01-01T00:00:00+00:00",
+  "object_type": "native_messaging_host",
+  "object_identifier": "/Users/alice/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.example.bridge.json",
+  "attributes": {
+    "module_version": "1.0.0",
+    "browser": "com.google.Chrome",
+    "name": "com.example.bridge",
+    "path": "/Users/alice/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.example.bridge.json",
+    "allowed_origins": ["chrome-extension://abcdefghijklmnopabcdefghijklmnop/"]
+  },
+  "evidence_reference": "browser_hunter:native_messaging_host:com.example.bridge"
+}

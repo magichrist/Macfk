@@ -83,7 +83,7 @@ class LogHunter:
         event_types = collection.get("event_types")
         custom_predicate = collection.get("custom_predicate")
         limit = collection.get("limit")
-        timeout = collection.get("timeout", 120.0)
+        timeout = collection.get("timeout", 240.0)
         debug = bool(collection.get("debug", True))
 
         # `limit: 0` in config means "no cap"; pass None to keep it a no-op.

@@ -1,10 +1,9 @@
 """BrowserHunter detection runner.
 
 Evaluates browser observations against declarative YAML rules under
-``rules/browser/``. That directory is intentionally not shipped yet: browser
-detection rules are owned by another work stream, so the runner degrades
-gracefully (no findings, warning recorded, never raises) until rules exist.
-Rules are pure data — no executable Python is ever loaded from rule files.
+``rules/browser/``. Rules are pure data — no executable Python is ever
+loaded from rule files. If the rule set is unavailable the runner degrades
+gracefully (no findings, warning recorded, never raises).
 """
 
 from __future__ import annotations
@@ -51,13 +50,13 @@ class DetectionRunner:
     def run(self, observations: list[Observation]) -> tuple[list[Finding], list[str]]:
         """Evaluate observations and return (findings, warnings).
 
-        With no rules directory present, returns an empty finding list and a
+        With no usable rules present, returns an empty finding list and a
         note — never raises.
         """
         warnings: list[str] = []
         if self._engine is None:
             warnings.append(
-                "browser detection rules are not defined yet "
+                "browser detection rules are unavailable "
                 f"({self._rules_dir}); no browser findings produced"
             )
             return [], warnings

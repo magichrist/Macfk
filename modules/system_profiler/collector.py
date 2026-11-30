@@ -571,7 +571,9 @@ async def collect_users_groups(executor=run_command) -> dict[str, Any]:
 
 
 async def collect_services(executor=run_command) -> dict[str, Any]:
-    result = await _run(executor, _LAUNCHCTL)
+    # Must be an argument array; a bare string made the runner treat "/" as
+    # the executable and report a spurious permission error.
+    result = await _run(executor, [_LAUNCHCTL, "list"])
     services = (
         [ServiceInfo(**s) for s in parse_launchctl_list(result.stdout)]
         if result.succeeded

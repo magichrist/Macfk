@@ -19,6 +19,7 @@ All subprocess execution uses argument arrays via the shared runner
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import os
 import plistlib
@@ -46,10 +47,10 @@ LAUNCHD_DOMAIN_DIRS = {
     "system": [
         "/Library/LaunchDaemons",
         "/System/Library/LaunchDaemons",
-        "/System/Library/LaunchAgents",
     ],
     "gui": [
         "/Library/LaunchAgents",
+        "/System/Library/LaunchAgents",
     ],
     "user": [
         "~/Library/LaunchAgents",
@@ -95,8 +96,9 @@ def _safe_cache_key(path: str) -> str:
 def _domain_for_path(path: Path) -> str:
     """Classify a launchd plist path into its launchd domain.
 
-    ``system``: /Library/LaunchDaemons and /System/Library/*.
-    ``gui``: /Library/LaunchAgents (machine-wide per-user session agents).
+    ``system``: /Library/LaunchDaemons and /System/Library/LaunchDaemons.
+    ``gui``: /Library/LaunchAgents and /System/Library/LaunchAgents
+    (machine-wide per-user session agents).
     ``user``: ~/Library/LaunchAgents.
     ``other``: anything else (used by fixtures and unusual locations).
     """
@@ -104,15 +106,15 @@ def _domain_for_path(path: Path) -> str:
     home_agents = str(HOME.joinpath("Library", "LaunchAgents"))
     if home_agents in path_str:
         return "user"
-    if "/System/Library/" in path_str:
-        return "system"
+    # Agents are gui-domain even under /System/Library; classifying them as
+    # system made identical agent/daemon labels look like duplicates.
+    if "/Library/LaunchAgents" in path_str:
+        return "gui"
     if (
         path_str.startswith("/Library/LaunchDaemons")
         or "/System/Library/LaunchDaemons" in path_str
     ):
         return "system"
-    if "/Library/LaunchAgents" in path_str:
-        return "gui"
     return "other"
 
 
@@ -245,6 +247,28 @@ def _extract_executable(plist: dict[str, Any]) -> tuple[str | None, list[str]]:
     if isinstance(program, str) and program:
         return program, []
     return None, []
+
+
+# launchd permits bare command names in ProgramArguments and resolves them
+# against standard system directories. Treating them as paths relative to the
+# current working directory produced false "missing executable" findings.
+_LAUNCHD_EXECUTABLE_DIRS = (
+    "/usr/bin",
+    "/usr/sbin",
+    "/bin",
+    "/sbin",
+    "/usr/libexec",
+)
+
+
+def _resolve_launchd_executable(executable: str | None) -> str | None:
+    if not executable or os.path.isabs(executable):
+        return executable
+    for directory in _LAUNCHD_EXECUTABLE_DIRS:
+        candidate = os.path.join(directory, executable)
+        if os.path.isfile(candidate):
+            return candidate
+    return executable
 
 
 def _launchd_keys(plist: dict[str, Any]) -> dict[str, Any]:
@@ -686,6 +710,12 @@ def _is_running(
     return False
 
 
+# A macOS host has ~850 launchd plists. Each invokes codesign and, for signed
+# executables, spctl (~1s each when run serially). Concurrent assessment keeps
+# the snapshot within the module timeout while preserving deterministic order.
+LAUNCHD_CONCURRENCY = 16
+
+
 async def _collect_launchd(
     *,
     fixture_dir: str | Path | None,
@@ -693,6 +723,7 @@ async def _collect_launchd(
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     items: list[dict[str, Any]] = []
     dir_errors: list[dict[str, str]] = []
+    jobs: list[tuple[Path, str]] = []
 
     if fixture_dir:
         base = Path(fixture_dir) / "plists"
@@ -704,33 +735,39 @@ async def _collect_launchd(
                     if relative.parts and relative.parts[0] in LAUNCHD_DOMAIN_DIRS
                     else "other"
                 )
-                items.append(
-                    await _build_launchd_item(
-                        plist_path, domain, fixture_dir=fixture_dir, timeout=timeout
+                jobs.append((plist_path, domain))
+    else:
+        for domain, dirs in LAUNCHD_DOMAIN_DIRS.items():
+            for dir_path in dirs:
+                directory = _expand(dir_path)
+                if not directory.is_dir():
+                    continue
+                try:
+                    entries = sorted(directory.glob("*.plist"))
+                except OSError as exc:
+                    dir_errors.append(
+                        {
+                            "resource": str(directory),
+                            "reason": f"cannot list directory: {exc}",
+                            "required_permission": "root",
+                        }
                     )
-                )
-        return items, dir_errors
+                    continue
+                jobs.extend((plist_path, domain) for plist_path in entries)
 
-    for domain, dirs in LAUNCHD_DOMAIN_DIRS.items():
-        for dir_path in dirs:
-            directory = _expand(dir_path)
-            if not directory.is_dir():
-                continue
-            try:
-                entries = sorted(directory.glob("*.plist"))
-            except OSError as exc:
-                dir_errors.append(
-                    {
-                        "resource": str(directory),
-                        "reason": f"cannot list directory: {exc}",
-                        "required_permission": "root",
-                    }
-                )
-                continue
-            for plist_path in entries:
-                items.append(
-                    await _build_launchd_item(plist_path, domain, timeout=timeout)
-                )
+    semaphore = asyncio.Semaphore(LAUNCHD_CONCURRENCY)
+
+    async def _build(plist_path: Path, domain: str) -> dict[str, Any]:
+        async with semaphore:
+            return await _build_launchd_item(
+                plist_path, domain, fixture_dir=fixture_dir, timeout=timeout
+            )
+
+    # gather() preserves input order, so results stay deterministic even
+    # though the expensive signature checks run concurrently.
+    items = list(
+        await asyncio.gather(*[_build(path, domain) for path, domain in jobs])
+    )
     return items, dir_errors
 
 
@@ -744,6 +781,7 @@ async def _build_launchd_item(
     plist = _read_plist(plist_path) or {}
     label = str(plist.get("Label") or plist_path.stem)
     executable_path, executable_args = _extract_executable(plist)
+    executable_path = _resolve_launchd_executable(executable_path)
     disabled = bool(plist.get("Disabled"))
     condition = bool(
         plist.get("OnDemand")

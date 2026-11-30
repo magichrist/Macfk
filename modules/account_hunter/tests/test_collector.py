@@ -165,6 +165,45 @@ def test_collect_with_fixtures():
 # ------------------------------------------------------------------ missing tool / timeout never crash collection
 
 
+def test_dscl_fallback_when_dslocal_is_absent(monkeypatch) -> None:
+    """Modern macOS has no /var/db/dslocal plists; dscl must supply accounts."""
+    monkeypatch.setattr(collector, "USERS_DIR", Path("/nonexistent/dslocal/users"))
+    monkeypatch.setattr(
+        collector, "ADMIN_GROUP_PLIST", Path("/nonexistent/dslocal/admin.plist")
+    )
+
+    responses = {
+        (".", "-list", "/Users"): "root\nalice\n",
+        (".", "-list", "/Users", "UniqueID"): "root 0\nalice 501\n",
+        (".", "-list", "/Users", "PrimaryGroupID"): "root 0\nalice 20\n",
+        (".", "-list", "/Users", "UserShell"): "root /bin/sh\nalice /bin/zsh\n",
+        (".", "-list", "/Users", "NFSHomeDirectory"): "root /var/root\nalice /Users/alice\n",
+        (".", "-list", "/Users", "RealName"): "root System\nalice Alice Example\n",
+        (".", "-read", "/Groups/admin", "GroupMembership"): "GroupMembership: root alice\n",
+    }
+
+    async def fake(command, **kwargs):
+        key = tuple(command[1:])
+        return SubprocessResult(
+            command=command,
+            exit_code=0,
+            stdout=responses.get(key, ""),
+            stderr="",
+            timed_out=False,
+            output_truncated=False,
+            duration_seconds=0.0,
+        )
+
+    monkeypatch.setattr(collector, "run_command", fake)
+    outcome = _run(collector.collect())
+    assert {a.username for a in outcome.accounts} == {"root", "alice"}
+    alice = next(a for a in outcome.accounts if a.username == "alice")
+    assert alice.uid == 501
+    assert alice.shell == "/bin/zsh"
+    assert outcome.admin_members == ["root", "alice"]
+    assert not any("dslocal" in error for error in outcome.errors)
+
+
 def test_collect_missing_tool_records_errors(monkeypatch):
     async def fake_run(
         command, *, timeout=30.0, max_output=1_048_576, capture_version=False

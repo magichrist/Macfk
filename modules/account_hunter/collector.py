@@ -126,6 +126,76 @@ def _account_type(username: str, uid: int | None) -> str:
     return "local"
 
 
+async def _collect_users_dscl(
+    *, timeout: float
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Enumerate local accounts via OpenDirectory ``dscl``.
+
+    Modern macOS no longer ships /var/db/dslocal plists, so this is the live
+    source for local accounts. A handful of bulk queries avoids one subprocess
+    per account.
+    """
+    result = await run_command(
+        ["/usr/bin/dscl", ".", "-list", "/Users"],
+        timeout=timeout,
+        max_output=1_048_576,
+    )
+    if result.error:
+        return [], [f"user directory unavailable: {result.error}"]
+    if result.exit_code != 0:
+        detail = result.stderr.strip() or f"exit {result.exit_code}"
+        return [], [f"user enumeration failed: {detail}"]
+
+    names = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    if not names:
+        return [], []
+
+    fields: dict[str, dict[str, str]] = {}
+    for key, field in (
+        ("UniqueID", "uid"),
+        ("PrimaryGroupID", "gid"),
+        ("UserShell", "shell"),
+        ("NFSHomeDirectory", "home"),
+        ("RealName", "realname"),
+    ):
+        values = await run_command(
+            ["/usr/bin/dscl", ".", "-list", "/Users", key],
+            timeout=timeout,
+            max_output=1_048_576,
+        )
+        if not values.succeeded:
+            continue
+        for line in values.stdout.splitlines():
+            parts = line.split(None, 1)
+            if len(parts) == 2:
+                fields.setdefault(parts[0], {})[field] = parts[1].strip()
+
+    accounts: list[dict[str, Any]] = []
+    for username in names:
+        info = fields.get(username, {})
+        try:
+            uid = int(info.get("uid", -1))
+        except ValueError:
+            uid = -1
+        try:
+            gid = int(info.get("gid", -1))
+        except ValueError:
+            gid = -1
+        accounts.append(
+            {
+                "username": username,
+                "uid": uid if uid >= 0 else None,
+                "gid": gid if gid >= 0 else None,
+                "shell": info.get("shell", ""),
+                "home": info.get("home", ""),
+                "realname": info.get("realname", ""),
+                "created": "",
+                "source_path": "dscl:.",
+            }
+        )
+    return accounts, []
+
+
 async def _collect_users(
     *, fixture_dir: str | Path | None, timeout: float
 ) -> tuple[list[dict[str, Any]], list[str]]:
@@ -140,8 +210,9 @@ async def _collect_users(
                     accounts.append(parsed)
         return accounts, errors
     if not USERS_DIR.is_dir():
-        errors.append(f"user directory unavailable: {USERS_DIR}")
-        return accounts, errors
+        # Legacy dslocal plists were removed in modern macOS. Fall back to
+        # OpenDirectory instead of reporting a fatal collection error.
+        return await _collect_users_dscl(timeout=timeout)
     for path in sorted(USERS_DIR.glob("*.plist")):
         try:
             parsed = _parse_account_plist(path)
@@ -171,7 +242,20 @@ async def _collect_admin_members(
         )
         return [str(m) for m in members], errors
     if not ADMIN_GROUP_PLIST.is_file():
-        errors.append(f"admin group plist unavailable: {ADMIN_GROUP_PLIST}")
+        result = await run_command(
+            ["/usr/bin/dscl", ".", "-read", "/Groups/admin", "GroupMembership"],
+            timeout=timeout,
+            max_output=65536,
+        )
+        if result.error:
+            return [], [f"admin group unavailable: {result.error}"]
+        if result.exit_code != 0:
+            detail = result.stderr.strip() or f"exit {result.exit_code}"
+            return [], [f"admin group unavailable: {detail}"]
+        for line in result.stdout.splitlines():
+            if line.strip().startswith("GroupMembership:"):
+                members = line.split(":", 1)[1].split()
+                return [str(m) for m in members], errors
         return [], errors
     try:
         raw = await asyncio.to_thread(ADMIN_GROUP_PLIST.read_bytes)

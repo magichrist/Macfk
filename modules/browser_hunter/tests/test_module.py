@@ -57,9 +57,9 @@ def test_run_produces_valid_module_result(tmp_path: Path) -> None:
     assert result.module_id == "browser_hunter"
     assert result.statistics["browsers"] >= 1
     assert result.statistics["observations"] >= result.statistics["browsers"]
-    # Detection rules are not defined yet: no findings, warning recorded.
+    # Rules are shipped; a plain browser observation is not a finding.
     assert result.statistics["findings"] == 0
-    assert any("rules" in w and "not defined" in w for w in result.warnings)
+    assert not any("rules" in w and "not defined" in w for w in result.warnings)
     # Default scope: no sensitive database observations.
     assert not any(o.object_type == "browser_sensitive_db" for o in result.observations)
     browser_observations = [
