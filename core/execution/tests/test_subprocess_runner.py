@@ -11,6 +11,7 @@ from core.execution.subprocess_runner import (
     redact_secrets,
     run_command,
     stream_command,
+    stream_command_until_stopped,
 )
 
 
@@ -160,3 +161,84 @@ def test_stream_command_redacts_secrets_per_line() -> None:
     assert result.succeeded
     assert "hunter2" not in seen[0]
     assert "[REDACTED]" in seen[0]
+
+
+def test_stream_until_stopped_terminates_child_and_streams_lines() -> None:
+    seen: list[str] = []
+
+    async def scenario() -> None:
+        stop = asyncio.Event()
+
+        async def stopper() -> None:
+            await asyncio.sleep(0.2)
+            stop.set()
+
+        async def run() -> object:
+            return await stream_command_until_stopped(
+                [
+                    sys.executable,
+                    "-u",
+                    "-c",
+                    "import time; print('first', flush=True); "
+                    "time.sleep(30); print('never', flush=True)",
+                ],
+                on_line=seen.append,
+                stop=stop,
+            )
+
+        results = await asyncio.gather(run(), stopper())
+        result = results[0]
+        assert seen == ["first"]
+        assert result.exit_code is not None
+        assert result.timed_out is False
+        assert result.duration_seconds < 5.0
+
+    _run(scenario())
+
+
+def test_stream_until_stopped_honours_max_seconds() -> None:
+    stop = asyncio.Event()
+    result = _run(
+        stream_command_until_stopped(
+            [sys.executable, "-u", "-c", "import time; print('x', flush=True); time.sleep(30)"],
+            on_line=lambda line: None,
+            stop=stop,
+            max_seconds=0.2,
+        )
+    )
+    assert result.timed_out is True
+    assert result.exit_code is not None
+    assert result.duration_seconds < 5.0
+
+
+def test_stream_until_stopped_flags_child_that_exits_on_its_own() -> None:
+    result = _run(
+        stream_command_until_stopped(
+            [sys.executable, "-c", "print('bye')"],
+            on_line=lambda line: None,
+            stop=asyncio.Event(),
+        )
+    )
+    assert result.exited_early is True
+    assert result.exit_code == 0
+
+
+def test_stream_until_stopped_does_not_flag_external_stop() -> None:
+    async def scenario() -> None:
+        stop = asyncio.Event()
+
+        async def stopper() -> None:
+            await asyncio.sleep(0.1)
+            stop.set()
+
+        result = await asyncio.gather(
+            stream_command_until_stopped(
+                [sys.executable, "-c", "import time; time.sleep(30)"],
+                on_line=lambda line: None,
+                stop=stop,
+            ),
+            stopper(),
+        )
+        assert result[0].exited_early is False
+
+    _run(scenario())

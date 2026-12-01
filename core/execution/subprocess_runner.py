@@ -76,6 +76,9 @@ class SubprocessResult:
     duration_seconds: float
     version: str | None = None
     error: str | None = None
+    # True when the child exited on its own before the caller asked it to stop.
+    # Long-lived watchers use this to avoid reporting a dead watch as SUCCESS.
+    exited_early: bool = False
 
     @property
     def succeeded(self) -> bool:
@@ -286,5 +289,127 @@ async def stream_command(
         result.exit_code = proc.returncode
 
     result.stderr = _truncate(redact_secrets(_decode(stderr_bytes)), max_output)
+    result.duration_seconds = time.monotonic() - start
+    return result
+
+
+async def stream_command_until_stopped(
+    command: list[str],
+    *,
+    on_line: Callable[[str], None],
+    stop: asyncio.Event,
+    max_seconds: float | None = None,
+) -> SubprocessResult:
+    """Stream a long-lived read-only command until ``stop`` is set.
+
+    This is the cancellable sibling of :func:`stream_command`: the child is
+    terminated as soon as the stop event fires (or ``max_seconds`` elapses), so
+    a realtime watcher never leaves an orphaned ``fs_usage`` process behind.
+    The same safety rules apply — argument arrays, executable validation,
+    secret redaction, bounded stderr and exit-code preservation.
+
+    ``on_line`` is called with each stdout line as it arrives; stdout is never
+    buffered in memory. A set stop event, a timeout and a child that exits on
+    its own are all normal, non-error outcomes — callers decide what each one
+    means for their result.
+    """
+    start = time.monotonic()
+    result = SubprocessResult(
+        command=list(command),
+        exit_code=None,
+        stdout="",
+        stderr="",
+        timed_out=False,
+        output_truncated=False,
+        duration_seconds=0.0,
+    )
+    if not command:
+        result.error = "command must be a non-empty list"
+        result.duration_seconds = time.monotonic() - start
+        return result
+    try:
+        _resolve_executable(command)
+    except (FileNotFoundError, PermissionError, ValueError, OSError) as exc:
+        result.error = str(exc)
+        result.duration_seconds = time.monotonic() - start
+        return result
+
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            *command,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+    except (FileNotFoundError, PermissionError, OSError) as exc:
+        result.error = str(exc)
+        result.duration_seconds = time.monotonic() - start
+        return result
+
+    async def _pump_stdout() -> None:
+        assert proc.stdout is not None
+        async for raw in proc.stdout:
+            if stop.is_set():
+                break
+            on_line(redact_secrets(_decode(raw).rstrip("\r\n")))
+
+    # Keep stderr chunks in a shared list: when a watch is stopped we cancel
+    # the pump task, but any diagnostic the child already wrote is still
+    # valuable and must not be lost.
+    stderr_chunks: list[bytes] = []
+
+    async def _pump_stderr() -> None:
+        assert proc.stderr is not None
+        async for raw in proc.stderr:
+            stderr_chunks.append(raw)
+
+    pump_task = asyncio.create_task(_pump_stdout())
+    stderr_task = asyncio.create_task(_pump_stderr())
+    stop_task = asyncio.create_task(stop.wait())
+    pending: set[asyncio.Task] = set()
+    early_exit = False
+    try:
+        done, pending = await asyncio.wait(
+            {pump_task, stderr_task, stop_task},
+            timeout=max_seconds if max_seconds and max_seconds > 0 else None,
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        if not done and max_seconds and max_seconds > 0:
+            result.timed_out = True
+        # A child that exited on its own, without a stop request or timeout,
+        # means the watch is no longer active. Callers must report that gap.
+        early_exit = (
+            proc.returncode is not None
+            and not stop.is_set()
+            and not result.timed_out
+            and not result.error
+        )
+        result.exit_code = proc.returncode
+    except Exception as exc:  # cancellation or pump failure: still clean up
+        result.error = str(exc) or type(exc).__name__
+    finally:
+        for task in (pump_task, stderr_task, stop_task):
+            if not task.done():
+                task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+        if proc.returncode is None:
+            try:
+                proc.terminate()
+            except ProcessLookupError:
+                pass
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=2.0)
+            except TimeoutError:
+                try:
+                    proc.kill()
+                except ProcessLookupError:
+                    pass
+                await proc.wait()
+        result.exit_code = proc.returncode
+
+    result.exited_early = early_exit
+    result.stderr = _truncate(
+        redact_secrets(_decode(b"".join(stderr_chunks))), DEFAULT_MAX_OUTPUT
+    )
     result.duration_seconds = time.monotonic() - start
     return result
