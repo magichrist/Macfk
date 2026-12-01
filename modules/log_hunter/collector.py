@@ -554,6 +554,7 @@ async def collect_logs(
                 errors=errors,
                 tools_used=tools_used,
                 filtered_out=filtered_out,
+                raw_record_count=len(parsed),
             )
     else:
         tools_used.append("log")

@@ -1,10 +1,10 @@
 """LogHunter module entry point implementing the SecurityModule protocol.
 
-LogHunter performs a read-only snapshot of Unified Log entries: authentication,
-login/logout, sudo, SSH, application execution, launchd, TCC, XProtect /
-Gatekeeper, system extension, network, install, configuration and crash
-events, with custom predicates and time-range filtering. It is *not*
-continuous telemetry.
+LogHunter takes a read-only snapshot of the Unified Log, evaluates declarative
+suspicion rules from ``rules/logs/``, and exports only the records a rule
+considered relevant. Findings are correlations over those same records —
+single suspicious events, threshold bursts and ordered sequences within a
+time window. It is *not* continuous telemetry.
 """
 
 from __future__ import annotations
@@ -18,9 +18,12 @@ from core.contracts import (
     ModuleStatus,
 )
 
-from .collector import collect_logs
-from .detections import _load_config, run_detections
-from .normalizer import normalize_outcome, observation_to_model
+from .collector import KNOWN_EVENT_TYPES, collect_logs
+from .detections import _load_config, findings_from_hits
+from .normalizer import normalize_record, observation_to_model
+from .rules import evaluate_rules, load_log_rules
+
+EXPORT_MODES = ("rule_matches", "security_events", "all")
 
 
 def _utc_now() -> str:
@@ -36,13 +39,13 @@ class LogHunter:
         return {
             "id": "log_hunter",
             "name": "LogHunter",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "description": (
-                "Investigates Unified Log security events: authentication, "
-                "login/logout, sudo, SSH, application execution, launchd, "
-                "TCC, XProtect/Gatekeeper, system extension, network, install, "
-                "configuration and crash events, with custom predicates and "
-                "time-range filtering."
+                "Collects a bounded Unified Log snapshot, applies declarative "
+                "suspicion rules (event, threshold and timeframed sequence), "
+                "and exports only security-relevant records: authentication, "
+                "sudo, SSH, TCC, XProtect/Gatekeeper, system extensions, "
+                "crashes, suspicious commands and unexpected service activity."
             ),
         }
 
@@ -51,7 +54,7 @@ class LogHunter:
     ) -> ModuleResult:
         started_at = _utc_now()
         module_id = str(context.get("module_id", "log_hunter"))
-        module_version = str(context.get("module_version", "1.0.0"))
+        module_version = str(context.get("module_version", "1.1.0"))
 
         config = _load_config()
         if isinstance(options, dict):
@@ -111,11 +114,83 @@ class LogHunter:
             debug=debug,
         )
 
-        observations = normalize_outcome(outcome, module_id=module_id)
-        detection_config = (
-            config.get("detection", {}) if isinstance(config, dict) else {}
+        warnings = list(outcome.warnings)
+        errors = list(outcome.errors)
+        ruleset = load_log_rules(config=config)
+        warnings.extend(ruleset.warnings)
+        errors.extend(ruleset.errors)
+        hits = evaluate_rules(outcome.records, ruleset, config=config)
+
+        # ---- export selection: only records the rules found valuable --------
+        export_cfg = dict(config.get("export") or {})
+        mode = str(export_cfg.get("mode") or "rule_matches").lower()
+        if mode not in EXPORT_MODES:
+            warnings.append(f"unknown export mode {mode!r}; using rule_matches")
+            mode = "rule_matches"
+        detection_cfg = config.get("detection") or {}
+        if mode == "rule_matches" and (
+            not detection_cfg.get("enabled", True) or not ruleset.rules
+        ):
+            # Detection off (or no rules) must never silently export nothing.
+            mode = "security_events"
+            warnings.append(
+                "rule evaluation unavailable; exported all security-relevant "
+                "event types instead"
+            )
+        try:
+            max_records = int(export_cfg.get("max_records") or 0)
+        except (TypeError, ValueError):
+            max_records = 0
+            warnings.append("invalid export.max_records; no export cap applied")
+
+        hit_indices: set[int] = set()
+        for hit in hits:
+            hit_indices.update(hit.indices)
+        security_types = {
+            name for name in KNOWN_EVENT_TYPES if name != "log_entry"
+        }
+        configured_types = export_cfg.get("security_event_types")
+        if isinstance(configured_types, list) and configured_types:
+            security_types = {str(name) for name in configured_types}
+
+        if mode == "rule_matches":
+            candidates = sorted(hit_indices)
+        elif mode == "security_events":
+            candidates = [
+                index
+                for index, record in enumerate(outcome.records)
+                if index in hit_indices
+                or (record.event_type or "log_entry") in security_types
+            ]
+        else:  # all — the legacy, verbose export; explicitly opt-in
+            candidates = list(range(len(outcome.records)))
+
+        export_truncated = False
+        if max_records > 0 and len(candidates) > max_records:
+            # Rule-matched evidence is exported before ordinary security events.
+            candidates.sort(
+                key=lambda index: (
+                    index not in hit_indices,
+                    outcome.records[index].timestamp,
+                )
+            )
+            dropped = len(candidates) - max_records
+            candidates = candidates[:max_records]
+            export_truncated = True
+            warnings.append(
+                f"export cap reached at {max_records} records; "
+                f"{dropped} relevant records were not exported"
+            )
+
+        selected = [outcome.records[index] for index in candidates]
+        observations_by_index: dict[int, dict[str, Any]] = {
+            index: normalize_record(outcome.records[index], module_id=module_id)
+            for index in candidates
+        }
+        observations = [observations_by_index[index] for index in candidates]
+        findings = findings_from_hits(
+            hits, outcome.records, observations_by_index, module_id=module_id
         )
-        findings = run_detections(observations, config={"detection": detection_config})
 
         # Keep the real failure detail in the gap so the report explains what
         # could not be collected. `required_permission` is optional and is
@@ -129,12 +204,15 @@ class LogHunter:
             )
             for gap in outcome.gaps
         ]
-        errors = list(outcome.errors)
         status = (
             ModuleStatus.PARTIAL
             if (collection_gaps or errors)
             else ModuleStatus.SUCCESS
         )
+        matched_rules = sorted({hit.rule.id for hit in hits})
+        hit_counts: dict[str, int] = {}
+        for hit in hits:
+            hit_counts[hit.rule.id] = hit_counts.get(hit.rule.id, 0) + 1
 
         return ModuleResult(
             module_id=module_id,
@@ -145,22 +223,31 @@ class LogHunter:
             observations=[observation_to_model(o) for o in observations],
             findings=findings,
             evidence=[],
-            warnings=list(outcome.warnings),
+            warnings=warnings,
             errors=errors,
             collection_gaps=collection_gaps,
             statistics={
-                "log_records": len(outcome.records),
+                # Collection scope is reported explicitly: a 5-minute window
+                # is a snapshot, never "every log on the host".
+                "log_records": len(selected),
                 "raw_records": outcome.raw_record_count,
+                "collected_records": len(outcome.records),
                 "filtered_out": outcome.filtered_out,
+                "discarded_noise": len(outcome.records) - len(selected),
+                "export_mode": mode,
+                "export_cap": max_records,
+                "export_truncated": export_truncated,
                 "observations": len(observations),
                 "findings": len(findings),
                 "collection_gaps": len(collection_gaps),
                 "tools_used": outcome.tools_used,
-                # Collection scope is reported explicitly: a 15-minute window
-                # is a snapshot, never "every log on the host".
                 "collection_window": outcome.window or "unbounded",
                 "collection_level": outcome.level,
                 "output_truncated": outcome.output_truncated,
                 "collection_duration_seconds": round(outcome.duration_seconds, 2),
+                "rules_evaluated": len(ruleset.rules),
+                "rules_matched": len(matched_rules),
+                "matched_rule_ids": matched_rules,
+                "rule_hit_counts": hit_counts,
             },
         )

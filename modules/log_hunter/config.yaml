@@ -1,32 +1,35 @@
 # LogHunter configuration. Values may be overridden at runtime via module options.
 detection:
   enabled: true
-  # Repeated authentication failures: threshold within the time window.
+  # Rules are plain YAML in rules/logs/ and validate against the shared
+  # detection rule schema. Point this at another directory to swap rule sets.
+  rules_dir: null
+  # null = every rule; a list enables only those rule ids.
+  enabled_rule_ids: null
+  # Explicitly silence individual rules without editing their YAML.
+  disabled_rule_ids: []
+  # Repeated authentication failures: threshold within the sliding window.
+  # These override the values in MAC-LOG-REPEATED_AUTH_FAILURES.yaml.
   auth_failure_threshold: 5
   auth_failure_window_minutes: 60
-  # Launchd labels considered expected/baseline; activations of other labels
-  # are flagged as "unexpected service activation".
+  # launchd labels considered expected/baseline; activations whose message
+  # contains one of these are not "unexpected service activation".
   known_good_launchd_labels:
     - "com.apple."
-  # Event types to surface as findings by default.
-  enabled_event_types:
-    - auth_failure
-    - sudo
-    - ssh
-    - launchd_activation
-    - tcc_change
-    - xprotect_event
-    - gatekeeper_event
-    - system_extension_event
-    - crash
+  # UTC time-of-day window for the off-hours privilege rule (may wrap midnight).
+  off_hours_start: "22:00"
+  off_hours_end: "06:00"
+  # null = all event types. A list restricts event-kind rules to those types.
+  enabled_event_types: null
 collection:
   # Include Debug-level messages. `log show` excludes them by default, so a
   # forensic snapshot would otherwise silently miss a whole level of events.
   debug: true
-  # Maximum number of log records to return per run (0 = no cap).
+  # Maximum number of log records passed from `log show` into the rules engine
+  # (0 = no cap). This bounds collection, not the export.
   limit: 0
-  # A Debug-inclusive 15-minute snapshot emits hundreds of thousands of lines;
-  # give the read-only capture enough time before reporting a gap.
+  # A Debug-inclusive snapshot emits hundreds of thousands of lines; give the
+  # read-only capture enough time before reporting a gap.
   timeout: 240
   # Time range (ISO-8601 UTC). Empty = use the bounded `last` window below.
   start_time: null
@@ -40,3 +43,13 @@ collection:
   # Native NSPredicate passed to `log show` for live collection; for fixture
   # replay it is treated as a regex against the normalized message text.
   custom_predicate: null
+export:
+  # rule_matches (default): export only records that fired a suspicion rule.
+  # security_events: export every security-relevant event type plus rule hits.
+  # all: the old verbose behaviour — every collected record, including noise.
+  mode: rule_matches
+  # Safety cap on exported observations (0 = no cap). A reached cap is a
+  # warning and a statistic, never a silent success.
+  max_records: 5000
+  # Used only by security_events mode. null = all non-"log_entry" event types.
+  security_event_types: null

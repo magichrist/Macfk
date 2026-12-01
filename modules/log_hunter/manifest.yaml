@@ -1,11 +1,11 @@
 id: log_hunter
 name: LogHunter
-version: 1.0.0
+version: 1.1.0
 description: >
-  Unified Log collection and security event investigation. Collects
-  authentication, login/logout, sudo, SSH, application execution, launchd,
-  TCC, XProtect/Gatekeeper, system extension, network, install, configuration
-  and crash events with custom predicates and time-range filtering.
+  Bounded, read-only Unified Log snapshot with declarative suspicion rules.
+  Exports only rule-matched records: authentication failures, suspicious
+  commands, TCC changes, XProtect/Gatekeeper events, off-hours privilege use,
+  and timeframed burst and sequence patterns.
 platform:
   os: macos
   architectures: [arm64, x86_64]
