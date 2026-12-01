@@ -313,7 +313,6 @@ MODULE_CATEGORY: dict[str, str] = {
     "extension_hunter": "Privacy",
     "privacy_hunter": "Privacy",
     "data_guard": "Forensics",
-    "honeypot": "Forensics",
 }
 
 CATEGORY_ORDER = [
@@ -1646,8 +1645,7 @@ def run_module(
     module_id: str = typer.Argument(help="Module id to run."),
     target: str | None = typer.Argument(
         None,
-        help="Optional target for modules that need one. For honeypot, the "
-        "file or directory to watch in realtime.",
+        help="Optional target for modules that need one.",
     ),
 ) -> None:
     """Run a single module (read-only).
@@ -1656,57 +1654,20 @@ def run_module(
 
       macfk run net_hunter
       macfk run net_hunter -w /tmp/net_hunter.json
-      sudo macfk run honeypot /path/to/honeyfile -w /tmp/honey-alarms.jsonl
 
-    For every module except ``honeypot``, `-w`/`--write` writes the whole
-    result (findings, evidence, observations, gaps, warnings, errors,
-    statistics) as raw JSON to a file. ``honeypot`` is the exception: its
-    only durable output is the realtime alarm log, so `-w` names that log
-    instead of a ModuleResult export. The human-friendly table is still shown
-    on stdout.
+    `-w`/`--write` writes the whole result (findings, evidence, observations,
+    gaps, warnings, errors, statistics) as raw JSON to a file. The human-friendly
+    table is still shown on stdout.
     """
     write_path = _take_write_path(ctx)
     out = _out(ctx)
     core = _core()
     context = {"scope": "run", "module": module_id}
     options = {"target_path": target} if target else None
-    honeypot_log = write_path if write_path and module_id == "honeypot" else None
-    if honeypot_log:
-        # `-w` is the alarm store for honeypot, not a JSON result export.
-        options = dict(options or {})
-        options["watch"] = {"alarm_log": honeypot_log}
-        out.summary(f"honeypot alarms → {honeypot_log}")
     result, overall = _run_module_full(out, core, module_id, context, options)
     if result is None:
         raise typer.Exit(code=EXIT_RUN_FAILED)
-    if module_id == "honeypot":
-        # A quiet honeypot is ambiguous without these numbers: did it see no
-        # access, or did fs_usage exit early? Show both on stderr.
-        stats = dict(getattr(result, "statistics", {}) or {})
-        out.summary(
-            "watch: "
-            f"source={stats.get('event_source', 'fs_usage')} "
-            f"alarms={stats.get('alarms_written', 0)} "
-            f"events={stats.get('access_events', 0)} "
-            f"stop={stats.get('watch_stop_reason', '?')} "
-            f"lines={stats.get('fs_usage_lines_seen', 0)} "
-            f"parsed={stats.get('fs_usage_lines_parsed', 0)} "
-            f"path={stats.get('fs_usage_lines_path_match', 0)} "
-            f"op={stats.get('fs_usage_lines_op_match', 0)} "
-            f"excl={stats.get('fs_usage_lines_excluded', 0)} "
-            f"dedup={stats.get('alarms_deduplicated', 0)} "
-            f"unparsed={stats.get('fs_usage_lines_unparsed', 0)} "
-            f"log={stats.get('alarm_log', '-')}"
-        )
-        if not stats.get("alarms_written", 0):
-            # A quiet watch is ambiguous. Show a bounded sample of the lines
-            # that could plausibly concern the decoy so one run is diagnostic.
-            sample = list(stats.get("fs_usage_raw_sample") or [])[:5]
-            if sample:
-                out.summary("fs_usage raw sample (up to 5 lines):")
-                for line in sample:
-                    out.summary(f"  {line[:300]}")
-    if write_path and not honeypot_log:
+    if write_path:
         _write_run_result_json(write_path, result, overall)
     raise typer.Exit(
         code=_render_run_result(

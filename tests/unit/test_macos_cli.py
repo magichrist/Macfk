@@ -64,7 +64,7 @@ def test_modules_json_opt_in() -> None:
     assert result.exit_code == 0, result.stderr
     assert result.stderr == "", result.stderr
     data = json.loads(result.stdout)
-    assert len(data) == 16
+    assert len(data) == 15
     assert all(m["healthy"] for m in data)
 
 
@@ -89,7 +89,7 @@ def test_validate_json() -> None:
     assert result.stderr == "", result.stderr
     data = json.loads(result.stdout)
     assert "health" in data and "modules" in data and "permissions" in data
-    assert len(data["modules"]) == 16
+    assert len(data["modules"]) == 15
 
 
 def test_doctor_sections() -> None:
@@ -98,7 +98,7 @@ def test_doctor_sections() -> None:
     assert "MacSOC health" in result.stderr
     assert "Permissions" in result.stderr
     assert "Modules" in result.stderr
-    assert "16/16 healthy" in result.stderr
+    assert "15/15 healthy" in result.stderr
 
 
 def test_doctor_json() -> None:
@@ -107,7 +107,7 @@ def test_doctor_json() -> None:
     assert result.stderr == "", result.stderr
     data = json.loads(result.stdout)
     assert "health" in data and "modules" in data and "permissions" in data
-    assert len(data["modules"]) == 16
+    assert len(data["modules"]) == 15
 
 
 def test_csv_format() -> None:

@@ -1,1 +1,0 @@
-"""Honeypot tests (synthetic only)."""
