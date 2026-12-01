@@ -313,6 +313,7 @@ MODULE_CATEGORY: dict[str, str] = {
     "extension_hunter": "Privacy",
     "privacy_hunter": "Privacy",
     "data_guard": "Forensics",
+    "honeypot": "Forensics",
 }
 
 CATEGORY_ORDER = [
@@ -432,7 +433,7 @@ def _short_timestamp(value: Any) -> str:
     match = _ISO_TS_RE.search(text)
     raw = match.group(0) if match else text
     try:
-        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(raw)
     except ValueError:
         return raw
     short = dt.strftime("%m-%d %H:%M:%S")
@@ -1550,13 +1551,21 @@ def list_alias(ctx: Context) -> None:
 
 
 def _run_module_full(
-    out: Renderer, core: Any, module_id: str, context: dict[str, Any]
+    out: Renderer,
+    core: Any,
+    module_id: str,
+    context: dict[str, Any],
+    options: dict[str, Any] | None = None,
 ) -> tuple[Any | None, str]:
     """Run one module and return its complete ModuleResult (or None on failure)."""
     show_progress = not out.config.is_machine and not out.config.quiet
     with module_progress(module_id, enabled=show_progress):
         try:
-            result = asyncio.run(core.run_module(module_id, context=dict(context)))
+            result = asyncio.run(
+                core.run_module(
+                    module_id, context=dict(context), options=options or {}
+                )
+            )
         except Exception as exc:  # module failure must not crash the CLI
             out.error(f"module {module_id}: {exc}")
             return None, "error"
@@ -1635,6 +1644,11 @@ def _take_write_path(ctx: Context) -> str | None:
 def run_module(
     ctx: Context,
     module_id: str = typer.Argument(help="Module id to run."),
+    target: str | None = typer.Argument(
+        None,
+        help="Optional target for modules that need one. For honeypot, the "
+        "file or directory to watch in realtime.",
+    ),
 ) -> None:
     """Run a single module (read-only).
 
@@ -1642,19 +1656,30 @@ def run_module(
 
       macfk run net_hunter
       macfk run net_hunter -w /tmp/net_hunter.json
+      sudo macfk run honeypot /path/to/honeyfile -w /tmp/honey-alarms.jsonl
 
-    `-w`/`--write` writes the whole result (findings, evidence, observations,
-    gaps, warnings, errors, statistics) as raw JSON to a file. The human-friendly
-    table is still shown on stdout.
+    For every module except ``honeypot``, `-w`/`--write` writes the whole
+    result (findings, evidence, observations, gaps, warnings, errors,
+    statistics) as raw JSON to a file. ``honeypot`` is the exception: its
+    only durable output is the realtime alarm log, so `-w` names that log
+    instead of a ModuleResult export. The human-friendly table is still shown
+    on stdout.
     """
     write_path = _take_write_path(ctx)
     out = _out(ctx)
     core = _core()
     context = {"scope": "run", "module": module_id}
-    result, overall = _run_module_full(out, core, module_id, context)
+    options = {"target_path": target} if target else None
+    honeypot_log = write_path if write_path and module_id == "honeypot" else None
+    if honeypot_log:
+        # `-w` is the alarm store for honeypot, not a JSON result export.
+        options = dict(options or {})
+        options["watch"] = {"alarm_log": honeypot_log}
+        out.summary(f"honeypot alarms → {honeypot_log}")
+    result, overall = _run_module_full(out, core, module_id, context, options)
     if result is None:
         raise typer.Exit(code=EXIT_RUN_FAILED)
-    if write_path:
+    if write_path and not honeypot_log:
         _write_run_result_json(write_path, result, overall)
     raise typer.Exit(
         code=_render_run_result(

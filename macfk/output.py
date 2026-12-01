@@ -266,14 +266,15 @@ class Renderer:
         *,
         title: str | None = None,
         caption: str | None = None,
-        wrap: bool = False,
+        wrap: bool = True,
     ) -> None:
         """Emit tabular data in the configured format.
 
-        ``wrap=True`` (or global ``--verbose``) shows the full value of every
-        cell, wrapping long text instead of clipping it with an ellipsis. This
-        matters for paths, hashes and entity identifiers where a truncated
-        value is not usable evidence.
+        Human tables always show the **full value** of every cell: long text
+        wraps onto following lines instead of being clipped with an ellipsis.
+        A truncated reason, path or description is not usable evidence, so
+        callers must opt out explicitly (``wrap=False``) rather than opt in.
+        ``--verbose`` still adds extra columns; it no longer controls wrapping.
         """
         data = [dict(row) for row in rows]
         if self.config.fmt is OutputFormat.JSON:

@@ -57,6 +57,20 @@ def _assert_no_load_failure(output: str, module_id: str) -> None:
 def test_module_runs_without_deprecation_or_load_error(module_id: str) -> None:
     """``macfk run <id>`` executes the module with no deprecation hint and no
     load/import failure."""
+    if module_id == "honeypot":
+        # Honeypot is the one interactive module: it needs a target path and
+        # root, so a bare `macfk run honeypot` exits with a usage error. We
+        # still require it to load cleanly and emit no deprecation hint.
+        try:
+            proc = _run_cli(module_id)
+        except subprocess.TimeoutExpired as exc:
+            output = (exc.stdout or b"") + (exc.stderr or b"")
+            if isinstance(output, bytes):
+                output = output.decode("utf-8", errors="replace")
+            _assert_no_load_failure(output, module_id)
+            return
+        _assert_no_load_failure(proc.stdout + proc.stderr, module_id)
+        return
     try:
         proc = _run_cli(module_id)
     except subprocess.TimeoutExpired as exc:
