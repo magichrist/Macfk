@@ -1,89 +1,947 @@
 {
-  "module_id": "log_hunter",
-  "module_version": "1.0.0",
-  "started_at": "2026-01-01T10:00:00+00:00",
-  "completed_at": "2026-01-01T10:00:02+00:00",
-  "status": "SUCCESS",
-  "observations": [
-    {
-      "observation_id": "obs-auth-1",
-      "module_id": "log_hunter",
-      "source": "unified_log",
-      "timestamp": "2026-01-01T10:02:00+00:00",
-      "object_type": "log_event",
-      "object_identifier": "auth_failure:102:2026-01-01T10:02:00+00:00",
-      "attributes": {
-        "event_type": "auth_failure",
-        "process": "opendirectoryd",
-        "pid": 102,
-        "process_start_time": "2026-01-01T09:00:00+00:00",
-        "subsystem": "com.apple.opendirectoryd",
-        "category": "auth",
-        "message": "authentication failure for user bob",
-        "user": "bob",
-        "uid": 502,
-        "process_identity": {
-          "pid": 102,
-          "name": "opendirectoryd",
-          "start_time": "2026-01-01T09:00:00+00:00"
-        },
-        "user_identity": {
-          "uid": 502,
-          "username": "bob"
-        },
-        "object_identity": {
-          "subsystem": "com.apple.opendirectoryd",
-          "category": "auth"
-        },
-        "event_source": "unified_log"
-      },
-      "evidence_reference": "log_hunter:unified_log:auth_failure:pid102"
-    }
-  ],
+  "collection_gaps": [],
+  "completed_at": "2026-12-01T09:55:26.393656+00:00",
+  "errors": [],
+  "evidence": [],
   "findings": [
     {
-      "finding_id": "finding-1",
-      "rule_id": "MAC-LOG-REPEATED_AUTH_FAILURES",
-      "module_id": "log_hunter",
-      "title": "Repeated authentication failures",
-      "description": "6 authentication failures for user 'bob' from process 'opendirectoryd' within a 60-minute window, exceeding the 5 threshold.",
-      "severity": "MEDIUM",
-      "confidence": "HIGH",
-      "status": "new",
-      "first_seen": "2026-01-01T10:00:03+00:00",
-      "last_seen": "2026-01-01T10:00:03+00:00",
-      "related_observations": [
-        "obs-auth-1",
-        "obs-auth-2",
-        "obs-auth-3",
-        "obs-auth-4",
-        "obs-auth-5",
-        "obs-auth-6"
-      ],
+      "confidence": "MEDIUM",
+      "description": "Authentication failure recorded: event_type=auth_failure, process=opendirectoryd, user=bob, message=authentication failure for user bob. A unified log entry reports a failed authentication attempt.",
       "evidence_references": [
         "log_hunter:unified_log:auth_failure:pid102"
       ],
-      "explanation": "6 authentication failures for user 'bob' from process 'opendirectoryd' within a 60-minute window, exceeding the 5 threshold.",
+      "explanation": "A unified log entry reports a failed authentication attempt. This is a factual security event; a single failure is a lead, not proof of compromise.\n",
+      "finding_id": "45a94fb8ecb14d9aa9553517e23816f0",
+      "first_seen": "2026-01-01T10:02:00+00:00",
+      "last_seen": "2026-01-01T10:02:00+00:00",
+      "module_id": "log_hunter",
       "recommended_actions": [
-        "Correlate with the full event timeline",
-        "Inspect the owning process and user context",
-        "Verify the activity is authorized for this host"
+        "Correlate the timestamp with the owning user and process",
+        "Compare against other authentication failures for the same identity"
       ],
       "references": [
         "https://developer.apple.com/documentation/oslog"
-      ]
+      ],
+      "related_observations": [
+        "2ee78d7a4d874619b1a5a7e80d29ebcd"
+      ],
+      "rule_id": "MAC-LOG-AUTH_FAILURE",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "Authentication failure recorded"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "Authentication failure recorded: event_type=auth_failure, process=opendirectoryd, user=bob, message=authentication failure for user bob. A unified log entry reports a failed authentication attempt.",
+      "evidence_references": [
+        "log_hunter:unified_log:auth_failure:pid102"
+      ],
+      "explanation": "A unified log entry reports a failed authentication attempt. This is a factual security event; a single failure is a lead, not proof of compromise.\n",
+      "finding_id": "90dddffda74448cc871ad0810654263d",
+      "first_seen": "2026-01-01T10:03:00+00:00",
+      "last_seen": "2026-01-01T10:03:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Correlate the timestamp with the owning user and process",
+        "Compare against other authentication failures for the same identity"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "eadc8ba6afc848a0972aecae4955c17a"
+      ],
+      "rule_id": "MAC-LOG-AUTH_FAILURE",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "Authentication failure recorded"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "Authentication failure recorded: event_type=auth_failure, process=opendirectoryd, user=bob, message=authentication failure for user bob. A unified log entry reports a failed authentication attempt.",
+      "evidence_references": [
+        "log_hunter:unified_log:auth_failure:pid102"
+      ],
+      "explanation": "A unified log entry reports a failed authentication attempt. This is a factual security event; a single failure is a lead, not proof of compromise.\n",
+      "finding_id": "a2b62116321149ba8c61d9597f4ed349",
+      "first_seen": "2026-01-01T10:04:00+00:00",
+      "last_seen": "2026-01-01T10:04:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Correlate the timestamp with the owning user and process",
+        "Compare against other authentication failures for the same identity"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "aedd97e1c96142e39e9908c971b876d3"
+      ],
+      "rule_id": "MAC-LOG-AUTH_FAILURE",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "Authentication failure recorded"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "Authentication failure recorded: event_type=auth_failure, process=opendirectoryd, user=bob, message=authentication failure for user bob. A unified log entry reports a failed authentication attempt.",
+      "evidence_references": [
+        "log_hunter:unified_log:auth_failure:pid102"
+      ],
+      "explanation": "A unified log entry reports a failed authentication attempt. This is a factual security event; a single failure is a lead, not proof of compromise.\n",
+      "finding_id": "5be97057afd54554bd672d8a2f1333e4",
+      "first_seen": "2026-01-01T10:05:00+00:00",
+      "last_seen": "2026-01-01T10:05:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Correlate the timestamp with the owning user and process",
+        "Compare against other authentication failures for the same identity"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "93eda5a9a823456bb3e934ba36433059"
+      ],
+      "rule_id": "MAC-LOG-AUTH_FAILURE",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "Authentication failure recorded"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "Authentication failure recorded: event_type=auth_failure, process=opendirectoryd, user=bob, message=authentication failure for user bob. A unified log entry reports a failed authentication attempt.",
+      "evidence_references": [
+        "log_hunter:unified_log:auth_failure:pid102"
+      ],
+      "explanation": "A unified log entry reports a failed authentication attempt. This is a factual security event; a single failure is a lead, not proof of compromise.\n",
+      "finding_id": "116ea756473d45a4a58419c3306b70b0",
+      "first_seen": "2026-01-01T10:06:00+00:00",
+      "last_seen": "2026-01-01T10:06:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Correlate the timestamp with the owning user and process",
+        "Compare against other authentication failures for the same identity"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "ef9afbd3b0db421d98be35e32ee9e493"
+      ],
+      "rule_id": "MAC-LOG-AUTH_FAILURE",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "Authentication failure recorded"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "Authentication failure recorded: event_type=auth_failure, process=opendirectoryd, user=alice, message=authentication failure for user alice. A unified log entry reports a failed authentication attempt.",
+      "evidence_references": [
+        "log_hunter:unified_log:auth_failure:pid103"
+      ],
+      "explanation": "A unified log entry reports a failed authentication attempt. This is a factual security event; a single failure is a lead, not proof of compromise.\n",
+      "finding_id": "423c6c699e9349bcb47332dc75371f78",
+      "first_seen": "2026-01-01T10:07:00+00:00",
+      "last_seen": "2026-01-01T10:07:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Correlate the timestamp with the owning user and process",
+        "Compare against other authentication failures for the same identity"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "946f9ed0dfe74f658a2690ebcfd80b80"
+      ],
+      "rule_id": "MAC-LOG-AUTH_FAILURE",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "Authentication failure recorded"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "Failed authentication followed by success (timeframed): 2-stage sequence completed within 10 minutes; group user=alice. For one user, a failed authentication is followed by a successful login, sudo or SSH session inside a ten-minute window.",
+      "evidence_references": [
+        "log_hunter:unified_log:auth_failure:pid103",
+        "log_hunter:unified_log:login:pid107"
+      ],
+      "explanation": "For one user, a failed authentication is followed by a successful login, sudo or SSH session inside a ten-minute window. The ordered, time-bounded relationship is the signal; either event alone would not raise it.\n",
+      "finding_id": "d5e9a79baa1444ec95690b60369edbeb",
+      "first_seen": "2026-01-01T10:07:00+00:00",
+      "last_seen": "2026-01-01T10:16:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Review both events with their source processes and timestamps"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "946f9ed0dfe74f658a2690ebcfd80b80",
+        "969d42fa3a4b4549afb7c1da8d11b821"
+      ],
+      "rule_id": "MAC-LOG-AUTH_FAILURE_THEN_SUCCESS",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "Failed authentication followed by success (timeframed)"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "Process crash recorded: event_type=crash, process=UnknownApp, user=alice, message=UnknownApp crashed unexpectedly. ReportCrash or an explicit crash message recorded an abnormal termination.",
+      "evidence_references": [
+        "log_hunter:unified_log:crash:pid106"
+      ],
+      "explanation": "ReportCrash or an explicit crash message recorded an abnormal termination. Crashes are retained because they can accompany exploit attempts or unstable security tooling.\n",
+      "finding_id": "9213ccf323f64da4abb1d7b888f8a772",
+      "first_seen": "2026-01-01T10:15:00+00:00",
+      "last_seen": "2026-01-01T10:15:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Identify the crashing process and whether it recurs"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "3423edd940734e789299fb3e1857379a"
+      ],
+      "rule_id": "MAC-LOG-CRASH",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "Process crash recorded"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "Execution from a temporary directory: event_type=exec, process=UnknownApp, user=alice, message=UnknownApp launched from /tmp/UnknownApp. A log entry reports execution of an item located under a temporary directory.",
+      "evidence_references": [
+        "log_hunter:unified_log:exec:pid106"
+      ],
+      "explanation": "A log entry reports execution of an item located under a temporary directory. Temporary paths are commonly used for staged payloads, but are also used by installers and build tools.\n",
+      "finding_id": "78b159ac96ee4744bf4d3f3fc955d752",
+      "first_seen": "2026-01-01T10:14:00+00:00",
+      "last_seen": "2026-01-01T10:14:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Identify the executable and its signing status",
+        "Determine what placed the file in the temporary directory"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "f2867a92f25d425f8dbae60c9dd9e9a0"
+      ],
+      "rule_id": "MAC-LOG-EXEC_FROM_TEMP",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "Execution from a temporary directory"
+    },
+    {
+      "confidence": "HIGH",
+      "description": "Repeated authentication failures (timeframed): 5 matching records within 60 minutes (threshold 5); group user=bob|process=opendirectoryd. Five or more authentication failures for the same user and process fall inside a 60-minute window.",
+      "evidence_references": [
+        "log_hunter:unified_log:auth_failure:pid102"
+      ],
+      "explanation": "Five or more authentication failures for the same user and process fall inside a 60-minute window. Threshold and window are configurable; the evaluator counts records within a sliding window rather than a fixed bucket.\n",
+      "finding_id": "e1d5b40cf6cd4063bc32541dfaaa0a2c",
+      "first_seen": "2026-01-01T10:02:00+00:00",
+      "last_seen": "2026-01-01T10:06:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Review the full authentication timeline for this user",
+        "Confirm whether the source process is expected to attempt authentication"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "2ee78d7a4d874619b1a5a7e80d29ebcd",
+        "eadc8ba6afc848a0972aecae4955c17a",
+        "aedd97e1c96142e39e9908c971b876d3",
+        "93eda5a9a823456bb3e934ba36433059",
+        "ef9afbd3b0db421d98be35e32ee9e493"
+      ],
+      "rule_id": "MAC-LOG-REPEATED_AUTH_FAILURES",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "Repeated authentication failures (timeframed)"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "SSH activity recorded: event_type=ssh, process=sshd, user=alice, message=accepted publickey for alice. sshd recorded an accepted, failed or session-related event.",
+      "evidence_references": [
+        "log_hunter:unified_log:ssh:pid101"
+      ],
+      "explanation": "sshd recorded an accepted, failed or session-related event. Remote access is security-relevant even when the authentication succeeded.\n",
+      "finding_id": "54a89967c7614f92902f92a603717518",
+      "first_seen": "2026-01-01T10:01:00+00:00",
+      "last_seen": "2026-01-01T10:01:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Match the source account and session timing against authorised access"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "38f6a0f77cb244a8a2360d3e7ac10502"
+      ],
+      "rule_id": "MAC-LOG-SSH",
+      "severity": "INFO",
+      "status": "new",
+      "title": "SSH activity recorded"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "Sudo execution recorded: event_type=sudo, process=sudo, user=alice, message=user alice ran /usr/bin/su. The unified log records a sudo session or command.",
+      "evidence_references": [
+        "log_hunter:unified_log:sudo:pid100"
+      ],
+      "explanation": "The unified log records a sudo session or command. Privilege use is a security-relevant fact even when the command itself is benign.\n",
+      "finding_id": "06126d0e2c5c470a91423dfc9f9acee3",
+      "first_seen": "2026-01-01T10:00:00+00:00",
+      "last_seen": "2026-01-01T10:00:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Identify the invoking user and the command that ran",
+        "Compare with the host's normal administrative pattern"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "b8e9b5613519499c994ebd75116a2025"
+      ],
+      "rule_id": "MAC-LOG-SUDO",
+      "severity": "INFO",
+      "status": "new",
+      "title": "Sudo execution recorded"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "TCC permission change: event_type=tcc_change, process=TCC, user=alice, message=TCC granted Accessibility to UnknownApp. A TCC policy was explicitly modified, reset or deleted.",
+      "evidence_references": [
+        "log_hunter:unified_log:tcc_change:pid104"
+      ],
+      "explanation": "A TCC policy was explicitly modified, reset or deleted. Routine TCC access checks are classified as ordinary log entries and do not fire this rule.\n",
+      "finding_id": "16dd076dfece4394b2ca96850aff6007",
+      "first_seen": "2026-01-01T10:12:00+00:00",
+      "last_seen": "2026-01-01T10:12:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Determine which application gained or lost the permission",
+        "Confirm the change was intentional"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "c0c27841b2444a96aabb12fe8308cc42"
+      ],
+      "rule_id": "MAC-LOG-TCC_CHANGE",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "TCC permission change"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "Unexpected launchd service activation: event_type=launchd, process=launchd, user=root, message=com.example.unknown.service started. launchd activated a service label outside the configured known-good baseline (com.apple.",
+      "evidence_references": [
+        "log_hunter:unified_log:launchd:pid1"
+      ],
+      "explanation": "launchd activated a service label outside the configured known-good baseline (com.apple. by default). The baseline is configurable through detection.known_good_launchd_labels.\n",
+      "finding_id": "4520095c17f34bc0894ce58cd17ef9c8",
+      "first_seen": "2026-01-01T10:11:00+00:00",
+      "last_seen": "2026-01-01T10:11:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Identify the label and match it to an installed application",
+        "Inspect the service executable and its trigger"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "5bf83e3d47bd434cb9fa905e0241e654"
+      ],
+      "rule_id": "MAC-LOG-UNEXPECTED_SERVICE_ACTIVATION",
+      "severity": "INFO",
+      "status": "new",
+      "title": "Unexpected launchd service activation"
+    },
+    {
+      "confidence": "MEDIUM",
+      "description": "XProtect security event: event_type=xprotect_event, process=XProtect, user=root, message=XProtect detected known malware. XProtect reported detection, remediation, quarantine or blocking activity.",
+      "evidence_references": [
+        "log_hunter:unified_log:xprotect_event:pid105"
+      ],
+      "explanation": "XProtect reported detection, remediation, quarantine or blocking activity. The entry is a security control action, not a verdict about compromise.\n",
+      "finding_id": "ab684de85637471d8f4c4d1dc0c210eb",
+      "first_seen": "2026-01-01T10:13:00+00:00",
+      "last_seen": "2026-01-01T10:13:00+00:00",
+      "module_id": "log_hunter",
+      "recommended_actions": [
+        "Identify the file and process named in the event"
+      ],
+      "references": [
+        "https://developer.apple.com/documentation/oslog"
+      ],
+      "related_observations": [
+        "fca38cb5b8c1411ba3bc367c406f3a80"
+      ],
+      "rule_id": "MAC-LOG-XPROTECT_EVENT",
+      "severity": "MEDIUM",
+      "status": "new",
+      "title": "XProtect security event"
     }
   ],
-  "evidence": [],
-  "warnings": [],
-  "errors": [],
-  "collection_gaps": [],
+  "module_id": "log_hunter",
+  "module_version": "1.1.0",
+  "observations": [
+    {
+      "attributes": {
+        "category": "auth",
+        "event_source": "unified_log",
+        "event_type": "sudo",
+        "message": "user alice ran /usr/bin/su",
+        "message_type": null,
+        "object_identity": {
+          "category": "auth",
+          "subsystem": "com.apple.sudo"
+        },
+        "pid": 100,
+        "process": "sudo",
+        "process_identity": {
+          "name": "sudo",
+          "pid": 100,
+          "start_time": "2026-01-01T09:00:00+00:00"
+        },
+        "process_path": null,
+        "subsystem": "com.apple.sudo",
+        "timestamp": "2026-01-01T10:00:00+00:00",
+        "uid": 501,
+        "user": "alice",
+        "user_identity": {
+          "uid": 501,
+          "username": "alice"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:sudo:pid100",
+      "module_id": "log_hunter",
+      "object_identifier": "sudo:100:2026-01-01T10:00:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "b8e9b5613519499c994ebd75116a2025",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:00:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "network",
+        "event_source": "unified_log",
+        "event_type": "ssh",
+        "message": "accepted publickey for alice",
+        "message_type": null,
+        "object_identity": {
+          "category": "network",
+          "subsystem": "com.apple.sshd"
+        },
+        "pid": 101,
+        "process": "sshd",
+        "process_identity": {
+          "name": "sshd",
+          "pid": 101,
+          "start_time": "2026-01-01T09:30:00+00:00"
+        },
+        "process_path": null,
+        "subsystem": "com.apple.sshd",
+        "timestamp": "2026-01-01T10:01:00+00:00",
+        "uid": 501,
+        "user": "alice",
+        "user_identity": {
+          "uid": 501,
+          "username": "alice"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:ssh:pid101",
+      "module_id": "log_hunter",
+      "object_identifier": "ssh:101:2026-01-01T10:01:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "38f6a0f77cb244a8a2360d3e7ac10502",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:01:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "auth",
+        "event_source": "unified_log",
+        "event_type": "auth_failure",
+        "message": "authentication failure for user bob",
+        "message_type": null,
+        "object_identity": {
+          "category": "auth",
+          "subsystem": "com.apple.opendirectoryd"
+        },
+        "pid": 102,
+        "process": "opendirectoryd",
+        "process_identity": {
+          "name": "opendirectoryd",
+          "pid": 102
+        },
+        "process_path": null,
+        "subsystem": "com.apple.opendirectoryd",
+        "timestamp": "2026-01-01T10:02:00+00:00",
+        "uid": 502,
+        "user": "bob",
+        "user_identity": {
+          "uid": 502,
+          "username": "bob"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:auth_failure:pid102",
+      "module_id": "log_hunter",
+      "object_identifier": "auth_failure:102:2026-01-01T10:02:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "2ee78d7a4d874619b1a5a7e80d29ebcd",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:02:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "auth",
+        "event_source": "unified_log",
+        "event_type": "auth_failure",
+        "message": "authentication failure for user bob",
+        "message_type": null,
+        "object_identity": {
+          "category": "auth",
+          "subsystem": "com.apple.opendirectoryd"
+        },
+        "pid": 102,
+        "process": "opendirectoryd",
+        "process_identity": {
+          "name": "opendirectoryd",
+          "pid": 102
+        },
+        "process_path": null,
+        "subsystem": "com.apple.opendirectoryd",
+        "timestamp": "2026-01-01T10:03:00+00:00",
+        "uid": 502,
+        "user": "bob",
+        "user_identity": {
+          "uid": 502,
+          "username": "bob"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:auth_failure:pid102",
+      "module_id": "log_hunter",
+      "object_identifier": "auth_failure:102:2026-01-01T10:03:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "eadc8ba6afc848a0972aecae4955c17a",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:03:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "auth",
+        "event_source": "unified_log",
+        "event_type": "auth_failure",
+        "message": "authentication failure for user bob",
+        "message_type": null,
+        "object_identity": {
+          "category": "auth",
+          "subsystem": "com.apple.opendirectoryd"
+        },
+        "pid": 102,
+        "process": "opendirectoryd",
+        "process_identity": {
+          "name": "opendirectoryd",
+          "pid": 102
+        },
+        "process_path": null,
+        "subsystem": "com.apple.opendirectoryd",
+        "timestamp": "2026-01-01T10:04:00+00:00",
+        "uid": 502,
+        "user": "bob",
+        "user_identity": {
+          "uid": 502,
+          "username": "bob"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:auth_failure:pid102",
+      "module_id": "log_hunter",
+      "object_identifier": "auth_failure:102:2026-01-01T10:04:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "aedd97e1c96142e39e9908c971b876d3",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:04:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "auth",
+        "event_source": "unified_log",
+        "event_type": "auth_failure",
+        "message": "authentication failure for user bob",
+        "message_type": null,
+        "object_identity": {
+          "category": "auth",
+          "subsystem": "com.apple.opendirectoryd"
+        },
+        "pid": 102,
+        "process": "opendirectoryd",
+        "process_identity": {
+          "name": "opendirectoryd",
+          "pid": 102
+        },
+        "process_path": null,
+        "subsystem": "com.apple.opendirectoryd",
+        "timestamp": "2026-01-01T10:05:00+00:00",
+        "uid": 502,
+        "user": "bob",
+        "user_identity": {
+          "uid": 502,
+          "username": "bob"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:auth_failure:pid102",
+      "module_id": "log_hunter",
+      "object_identifier": "auth_failure:102:2026-01-01T10:05:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "93eda5a9a823456bb3e934ba36433059",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:05:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "auth",
+        "event_source": "unified_log",
+        "event_type": "auth_failure",
+        "message": "authentication failure for user bob",
+        "message_type": null,
+        "object_identity": {
+          "category": "auth",
+          "subsystem": "com.apple.opendirectoryd"
+        },
+        "pid": 102,
+        "process": "opendirectoryd",
+        "process_identity": {
+          "name": "opendirectoryd",
+          "pid": 102
+        },
+        "process_path": null,
+        "subsystem": "com.apple.opendirectoryd",
+        "timestamp": "2026-01-01T10:06:00+00:00",
+        "uid": 502,
+        "user": "bob",
+        "user_identity": {
+          "uid": 502,
+          "username": "bob"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:auth_failure:pid102",
+      "module_id": "log_hunter",
+      "object_identifier": "auth_failure:102:2026-01-01T10:06:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "ef9afbd3b0db421d98be35e32ee9e493",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:06:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "auth",
+        "event_source": "unified_log",
+        "event_type": "auth_failure",
+        "message": "authentication failure for user alice",
+        "message_type": null,
+        "object_identity": {
+          "category": "auth",
+          "subsystem": "com.apple.opendirectoryd"
+        },
+        "pid": 103,
+        "process": "opendirectoryd",
+        "process_identity": {
+          "name": "opendirectoryd",
+          "pid": 103
+        },
+        "process_path": null,
+        "subsystem": "com.apple.opendirectoryd",
+        "timestamp": "2026-01-01T10:07:00+00:00",
+        "uid": 501,
+        "user": "alice",
+        "user_identity": {
+          "uid": 501,
+          "username": "alice"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:auth_failure:pid103",
+      "module_id": "log_hunter",
+      "object_identifier": "auth_failure:103:2026-01-01T10:07:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "946f9ed0dfe74f658a2690ebcfd80b80",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:07:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "system",
+        "event_source": "unified_log",
+        "event_type": "launchd",
+        "message": "com.example.unknown.service started",
+        "message_type": null,
+        "object_identity": {
+          "category": "system",
+          "subsystem": "com.apple.launchd"
+        },
+        "pid": 1,
+        "process": "launchd",
+        "process_identity": {
+          "name": "launchd",
+          "pid": 1
+        },
+        "process_path": null,
+        "subsystem": "com.apple.launchd",
+        "timestamp": "2026-01-01T10:11:00+00:00",
+        "uid": 0,
+        "user": "root",
+        "user_identity": {
+          "uid": 0,
+          "username": "root"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:launchd:pid1",
+      "module_id": "log_hunter",
+      "object_identifier": "launchd:1:2026-01-01T10:11:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "5bf83e3d47bd434cb9fa905e0241e654",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:11:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "privacy",
+        "event_source": "unified_log",
+        "event_type": "tcc_change",
+        "message": "TCC granted Accessibility to UnknownApp",
+        "message_type": null,
+        "object_identity": {
+          "category": "privacy",
+          "subsystem": "com.apple.TCC"
+        },
+        "pid": 104,
+        "process": "TCC",
+        "process_identity": {
+          "name": "TCC",
+          "pid": 104
+        },
+        "process_path": null,
+        "subsystem": "com.apple.TCC",
+        "timestamp": "2026-01-01T10:12:00+00:00",
+        "uid": 501,
+        "user": "alice",
+        "user_identity": {
+          "uid": 501,
+          "username": "alice"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:tcc_change:pid104",
+      "module_id": "log_hunter",
+      "object_identifier": "tcc_change:104:2026-01-01T10:12:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "c0c27841b2444a96aabb12fe8308cc42",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:12:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "security",
+        "event_source": "unified_log",
+        "event_type": "xprotect_event",
+        "message": "XProtect detected known malware",
+        "message_type": null,
+        "object_identity": {
+          "category": "security",
+          "subsystem": "com.apple.XProtect"
+        },
+        "pid": 105,
+        "process": "XProtect",
+        "process_identity": {
+          "name": "XProtect",
+          "pid": 105
+        },
+        "process_path": null,
+        "subsystem": "com.apple.XProtect",
+        "timestamp": "2026-01-01T10:13:00+00:00",
+        "uid": 0,
+        "user": "root",
+        "user_identity": {
+          "uid": 0,
+          "username": "root"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:xprotect_event:pid105",
+      "module_id": "log_hunter",
+      "object_identifier": "xprotect_event:105:2026-01-01T10:13:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "fca38cb5b8c1411ba3bc367c406f3a80",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:13:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "application",
+        "event_source": "unified_log",
+        "event_type": "exec",
+        "message": "UnknownApp launched from /tmp/UnknownApp",
+        "message_type": null,
+        "object_identity": {
+          "category": "application",
+          "subsystem": "com.apple.unknownapp"
+        },
+        "pid": 106,
+        "process": "UnknownApp",
+        "process_identity": {
+          "name": "UnknownApp",
+          "pid": 106,
+          "start_time": "2026-01-01T10:13:30+00:00"
+        },
+        "process_path": null,
+        "subsystem": "com.apple.unknownapp",
+        "timestamp": "2026-01-01T10:14:00+00:00",
+        "uid": 501,
+        "user": "alice",
+        "user_identity": {
+          "uid": 501,
+          "username": "alice"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:exec:pid106",
+      "module_id": "log_hunter",
+      "object_identifier": "exec:106:2026-01-01T10:14:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "f2867a92f25d425f8dbae60c9dd9e9a0",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:14:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "application",
+        "event_source": "unified_log",
+        "event_type": "crash",
+        "message": "UnknownApp crashed unexpectedly",
+        "message_type": null,
+        "object_identity": {
+          "category": "application",
+          "subsystem": "com.apple.unknownapp"
+        },
+        "pid": 106,
+        "process": "UnknownApp",
+        "process_identity": {
+          "name": "UnknownApp",
+          "pid": 106
+        },
+        "process_path": null,
+        "subsystem": "com.apple.unknownapp",
+        "timestamp": "2026-01-01T10:15:00+00:00",
+        "uid": 501,
+        "user": "alice",
+        "user_identity": {
+          "uid": 501,
+          "username": "alice"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:crash:pid106",
+      "module_id": "log_hunter",
+      "object_identifier": "crash:106:2026-01-01T10:15:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "3423edd940734e789299fb3e1857379a",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:15:00+00:00"
+    },
+    {
+      "attributes": {
+        "category": "auth",
+        "event_source": "unified_log",
+        "event_type": "login",
+        "message": "alice logged in",
+        "message_type": null,
+        "object_identity": {
+          "category": "auth",
+          "subsystem": "com.apple.loginwindow"
+        },
+        "pid": 107,
+        "process": "loginwindow",
+        "process_identity": {
+          "name": "loginwindow",
+          "pid": 107
+        },
+        "process_path": null,
+        "subsystem": "com.apple.loginwindow",
+        "timestamp": "2026-01-01T10:16:00+00:00",
+        "uid": 501,
+        "user": "alice",
+        "user_identity": {
+          "uid": 501,
+          "username": "alice"
+        }
+      },
+      "evidence_reference": "log_hunter:unified_log:login:pid107",
+      "module_id": "log_hunter",
+      "object_identifier": "login:107:2026-01-01T10:16:00+00:00",
+      "object_type": "log_event",
+      "observation_id": "969d42fa3a4b4549afb7c1da8d11b821",
+      "source": "unified_log",
+      "timestamp": "2026-01-01T10:16:00+00:00"
+    }
+  ],
+  "overall": "SUCCESS",
+  "started_at": "2026-12-01T09:55:26.344042+00:00",
   "statistics": {
-    "log_records": 16,
-    "filtered_out": 0,
-    "observations": 16,
-    "findings": 1,
+    "collected_records": 16,
+    "collection_duration_seconds": 0.0,
     "collection_gaps": 0,
-    "tools_used": ["fixture:unified_log.jsonl"]
-  }
+    "collection_level": "info",
+    "collection_window": "unbounded",
+    "discarded_noise": 2,
+    "export_cap": 5000,
+    "export_mode": "rule_matches",
+    "export_truncated": false,
+    "filtered_out": 0,
+    "findings": 15,
+    "log_records": 14,
+    "matched_rule_ids": [
+      "MAC-LOG-AUTH_FAILURE",
+      "MAC-LOG-AUTH_FAILURE_THEN_SUCCESS",
+      "MAC-LOG-CRASH",
+      "MAC-LOG-EXEC_FROM_TEMP",
+      "MAC-LOG-REPEATED_AUTH_FAILURES",
+      "MAC-LOG-SSH",
+      "MAC-LOG-SUDO",
+      "MAC-LOG-TCC_CHANGE",
+      "MAC-LOG-UNEXPECTED_SERVICE_ACTIVATION",
+      "MAC-LOG-XPROTECT_EVENT"
+    ],
+    "observations": 14,
+    "output_truncated": false,
+    "raw_records": 16,
+    "rule_hit_counts": {
+      "MAC-LOG-AUTH_FAILURE": 6,
+      "MAC-LOG-AUTH_FAILURE_THEN_SUCCESS": 1,
+      "MAC-LOG-CRASH": 1,
+      "MAC-LOG-EXEC_FROM_TEMP": 1,
+      "MAC-LOG-REPEATED_AUTH_FAILURES": 1,
+      "MAC-LOG-SSH": 1,
+      "MAC-LOG-SUDO": 1,
+      "MAC-LOG-TCC_CHANGE": 1,
+      "MAC-LOG-UNEXPECTED_SERVICE_ACTIVATION": 1,
+      "MAC-LOG-XPROTECT_EVENT": 1
+    },
+    "rules_evaluated": 14,
+    "rules_matched": 10,
+    "tools_used": [
+      "fixture:unified_log.jsonl"
+    ]
+  },
+  "status": "SUCCESS",
+  "warnings": []
 }

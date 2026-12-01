@@ -1,86 +1,133 @@
-# LogHunter — Unified Log Security Event Investigation
+# LogHunter — rule-driven Unified Log investigation
 
-Read-only snapshot investigation of macOS Unified Log security events. LogHunter
-collects authentication, login/logout, sudo, SSH, application execution,
-launchd, TCC, XProtect/Gatekeeper, system extension, network, install,
-configuration and crash events, with custom predicates and time-range
-filtering.
+Read-only snapshot investigation of macOS Unified Log entries. LogHunter
+collects a bounded window, applies declarative suspicion rules, and **exports
+only the records that matter** — the evidence behind a finding, not the
+hundreds of thousands of routine log lines around it.
 
-## Purpose
+## Why the export is small
 
-Build a security event timeline from Unified Log entries and surface
-suspicious patterns such as repeated authentication failures and unexpected
-service activations.
+A Debug-inclusive 5-minute `log show` can produce 300k+ lines. Writing all of
+them as observations used to create a ~650 MB `ModuleResult`. Now the pipeline
+is:
+
+```text
+log show (bounded window, streamed ndjson)
+        ↓
+collect_logs — raw records, honest gaps/truncation
+        ↓
+rules/logs/*.yaml — event / threshold / sequence laws
+        ↓
+rule hits — the only records selected for export
+        ↓
+normalizer → observations → findings → ModuleResult
+```
+
+The raw line count, discarded noise, export mode, matched rule IDs and export
+cap are all recorded in `statistics`. A quiet host exports almost nothing and
+says why (`raw_records` high, `discarded_noise` high, no rule hits).
+
+## Suspicion rules ("laws")
+
+Rules live in `rules/logs/` as plain YAML and validate against the shared
+`schemas/detection_rule.schema.json`. No executable code is loaded from them.
+Semantics are data in `scope` and `conditions`.
+
+| Kind | Meaning | Example |
+|---|---|---|
+| `event` | one hit per matching record | auth failure, TCC change, suspicious command |
+| `threshold` | N records within a sliding window, grouped by fields | 5 auth failures for one user/process in 60 minutes |
+| `sequence` | ordered stages within a window, grouped by user | failure followed by a successful login in 10 minutes |
+
+Shipped laws cover:
+
+- auth failures and repeated failure bursts (timeframed)
+- failure → success sequences (timeframed)
+- sudo and SSH activity, including off-hours use (UTC window)
+- TCC policy changes, XProtect and Gatekeeper actions, system extension changes
+- crashes, execution from `/tmp`, unexpected launchd service activation
+- suspicious command patterns (download-and-pipe, encoded payload, security
+  control disablement)
+
+Conditions support `equals`, `not_equals`, `in`, `not_in`, `contains`,
+`not_contains`, `matches` (regex) and `exists`, grouped with `all` / `any` /
+`not`. Regex and substring matching are case-insensitive.
 
 ## Collection source (read-only, snapshot)
 
 | Source | Tool | What it captures |
-|--------|------|------------------|
-| Unified Log | `/usr/bin/log show --style ndjson --info --debug` | Log entries filtered by predicate, time range, process and subsystem |
+|---|---|---|
+| Unified Log | `/usr/bin/log show --style ndjson --info --debug` | entries in the configured window, with optional process/subsystem/predicate filters |
 
-LogHunter uses macOS ``log`` command-line tooling (the OSLogStore command-line
-fallback per First.md §8.5). Collection is a **snapshot**, not continuous
-telemetry: by default it reads the last 5 minutes and includes Debug-level
-messages (which `log show` omits unless `--debug` is passed). A Debug-inclusive
-15-minute window can exceed one million lines on a busy host; widening
-`collection.last` may hit the runaway guard and is then reported as a
-collection gap (`PARTIAL`), never as a clean success. No Endpoint
-Security stream is consumed here. The exact window, log level, record count,
-duration and any output-cap truncation are recorded in `statistics`, and a
-truncated capture is reported as a collection gap — never as a clean success.
+Collection is a **snapshot**, not continuous telemetry. `collection.last`
+defaults to `5m` and `collection.debug` to `true`; neither is unbounded. A
+1M-line runaway guard reports a `PARTIAL` collection gap rather than a silent
+truncation. Streamed ndjson keeps a cut tail from becoming a bogus record.
 
-## Filtering
+## Export modes
 
-- Time range: ``--start`` / ``--end`` (UTC ISO-8601)
-- Process predicate: substring match on process name
-- Subsystem predicate: substring match on subsystem
-- Event types: auth, sudo, ssh, exec, launchd, tcc_change, xprotect_event,
-  gatekeeper_event, system_extension_event, network_event, install_activity,
-  config_change, crash, login, logout
-- Custom predicate: regex matched against the normalized message text
-- Limit: cap on returned records
+Set in `modules/log_hunter/config.yaml` under `export`:
 
-Filters are applied both to the live ``log show`` invocation and (for tests)
-to synthetic fixture records in pure Python.
+| Mode | Exported records |
+|---|---|
+| `rule_matches` (default) | only records that fired a rule |
+| `security_events` | every security-relevant event type plus rule hits |
+| `all` | every collected record — the old verbose behaviour, explicitly opt-in |
+
+`export.max_records` (default `5000`, `0` = no cap) bounds the result. If the
+cap is hit, the module adds a warning and sets
+`statistics.export_truncated: true`; no finding references an observation that
+was capped out. If detection is disabled and mode is `rule_matches`, the module
+falls back to `security_events` rather than exporting nothing silently.
+
+## Configuration highlights
+
+| Setting | Default | Effect |
+|---|---|---|
+| `detection.enabled` | `true` | master switch for rules and findings |
+| `detection.rules_dir` | `null` | swap in a different rule directory |
+| `detection.enabled_rule_ids` / `disabled_rule_ids` | `null` / `[]` | select or silence rules |
+| `detection.auth_failure_threshold` / `..._window_minutes` | `5` / `60` | override the burst law |
+| `detection.known_good_launchd_labels` | `["com.apple."]` | baseline for the launchd law |
+| `detection.off_hours_start` / `..._end` | `22:00` / `06:00` | UTC window for the off-hours law |
+| `detection.enabled_event_types` | `null` | restrict event-kind rules to a list |
+| `collection.last` / `debug` / `timeout` | `5m` / `true` / `240` | collection scope |
+| `export.mode` / `max_records` | `rule_matches` / `5000` | export policy and safety cap |
+
+All module options can be overridden at runtime by callers of `module.run`.
+
+## Outputs
+
+- Observations: only exported records, `object_type="log_event"`, with
+  `process_identity` (PID plus start time) and `user_identity` where known.
+- Findings: one per rule hit, with the rule's severity/confidence, sliding
+  window detail and the observation IDs that support it.
+- Evidence references: log source and event type per exported observation.
+- Statistics: raw/collected/exported counts, discarded noise, export mode,
+  matched rule ids and hit counts, collection window, level, duration and
+  truncation flags.
+- Honest gaps and warnings: unreadable sources, timeouts and caps are reported;
+  a clean result means the configured window was read successfully.
 
 ## Permissions
 
 - Root: optional. Protected log archives may require elevated access; when
   unavailable, collection is reported as a gap and the module returns
-  ``PARTIAL``.
+  `PARTIAL`.
 - Full Disk Access: optional.
 
-## Outputs
+## Sample output and tests
 
-- Observations: ``log_event`` (shared ``Observation`` schema), whose
-  attributes mirror the shared ``Event`` schema including
-  ``process_identity`` with PID plus process start time (PID reuse).
-- Findings: Python detections for repeated authentication failures, unexpected
-  service activation, sudo, SSH, TCC changes, XProtect/Gatekeeper events,
-  system extension events, crashes, and more.
-- Evidence references: log source and event type per observation.
-
-## Configuration
-
-See `config.yaml`. Tunable values include detection enablement, auth-failure
-threshold and window, known-good launchd labels, enabled event types, and
-collection limits.
-
-## Sample output
-
-See `sample_output/`. All sample output is synthetic; nothing depends on a
-live Mac.
+`sample_output/` holds a synthetic result. All tests use synthetic JSONL
+fixtures and fake executors — nothing depends on the developer's Mac.
 
 ## Limitations
 
-- Snapshot only: not continuous telemetry and not a substitute for an
-  Endpoint Security event stream. It does **not** collect every log on the
-  host — the configured time window bounds collection, and entries older than
-  the log retention policy are unavailable.
-- Event types are inferred from native log fields (subsystem, process, message,
-  level) with decisive action checks; routine access checks are kept as facts
-  but are not reported as security findings.
-- A native NSPredicate passed via `custom_predicate` is applied once by
-  `log show` (not re-applied as a regex, which would discard the results).
-- Relies on ``log`` tooling availability and log retention policy; older
-  entries may have been rotated out.
+- Snapshot only: not continuous telemetry, not an Endpoint Security stream.
+  It does not collect every log on the host; the configured window bounds it.
+- Rule matching is a lead, not a verdict. A suspicious command pattern or an
+  unusual service label still needs process and user context.
+- Native NSPredicate passed as `custom_predicate` is applied once by
+  `log show`; it is not re-applied as a regex (fixture replay does use regex).
+- A rule's time window is evaluated in UTC. Busy hosts with very broad windows
+  can still hit the collection line guard, which is reported as `PARTIAL`.
