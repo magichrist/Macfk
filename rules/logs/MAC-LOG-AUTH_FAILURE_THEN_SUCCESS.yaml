@@ -1,0 +1,30 @@
+id: MAC-LOG-AUTH_FAILURE_THEN_SUCCESS
+name: Failed authentication followed by success (timeframed)
+version: 1
+severity: MEDIUM
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: sequence
+  group_by: [user]
+  window_minutes: 10
+  stages:
+    - field: event_type
+      operator: equals
+      value: auth_failure
+    - field: event_type
+      operator: in
+      value: [login, sudo, ssh]
+conditions:
+  all: []
+explanation: >
+  For one user, a failed authentication is followed by a successful login,
+  sudo or SSH session inside a ten-minute window. The ordered, time-bounded
+  relationship is the signal; either event alone would not raise it.
+false_positive_notes:
+  - A user mistyping a password and retrying successfully
+  - A service retrying after a transient authentication error
+recommended_actions:
+  - Review both events with their source processes and timestamps
+references:
+  - https://developer.apple.com/documentation/oslog

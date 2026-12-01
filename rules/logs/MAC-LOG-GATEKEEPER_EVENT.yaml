@@ -1,0 +1,21 @@
+id: MAC-LOG-GATEKEEPER_EVENT
+name: Gatekeeper assessment event
+version: 1
+severity: MEDIUM
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+  event_types: [gatekeeper_event]
+conditions:
+  all: []
+explanation: >
+  Gatekeeper blocked, allowed or assessed an item. The record is retained as
+  evidence of a security decision on the host.
+false_positive_notes:
+  - A developer tool assessed on first launch
+  - An app opened with an explicit user override
+recommended_actions:
+  - Identify the assessed item and the decision recorded
+references:
+  - https://developer.apple.com/documentation/oslog

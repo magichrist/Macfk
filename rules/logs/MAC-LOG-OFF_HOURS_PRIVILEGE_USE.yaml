@@ -1,0 +1,22 @@
+id: MAC-LOG-OFF_HOURS_PRIVILEGE_USE
+name: Privilege use outside configured hours
+version: 1
+severity: LOW
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+  event_types: [sudo, ssh]
+  off_hours: ["22:00", "06:00"]
+conditions:
+  all: []
+explanation: >
+  Sudo or SSH activity occurred outside the configured UTC off-hours window.
+  The window is a detection policy, not a claim about the user's intent.
+false_positive_notes:
+  - An on-call administrator working late
+  - A scheduled maintenance task crossing the window boundary
+recommended_actions:
+  - Confirm the session against authorised maintenance or on-call work
+references:
+  - https://developer.apple.com/documentation/oslog

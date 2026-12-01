@@ -1,0 +1,22 @@
+id: MAC-LOG-AUTH_FAILURE
+name: Authentication failure recorded
+version: 1
+severity: MEDIUM
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+  event_types: [auth_failure]
+conditions:
+  all: []
+explanation: >
+  A unified log entry reports a failed authentication attempt. This is a
+  factual security event; a single failure is a lead, not proof of compromise.
+false_positive_notes:
+  - A user mistyping a password or an expired credential
+  - A service retrying with stale credentials
+recommended_actions:
+  - Correlate the timestamp with the owning user and process
+  - Compare against other authentication failures for the same identity
+references:
+  - https://developer.apple.com/documentation/oslog

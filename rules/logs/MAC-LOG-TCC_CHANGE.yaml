@@ -1,0 +1,22 @@
+id: MAC-LOG-TCC_CHANGE
+name: TCC permission change
+version: 1
+severity: MEDIUM
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+  event_types: [tcc_change]
+conditions:
+  all: []
+explanation: >
+  A TCC policy was explicitly modified, reset or deleted. Routine TCC access
+  checks are classified as ordinary log entries and do not fire this rule.
+false_positive_notes:
+  - A user granting a permission through System Settings
+  - A managed policy updating TCC state
+recommended_actions:
+  - Determine which application gained or lost the permission
+  - Confirm the change was intentional
+references:
+  - https://developer.apple.com/documentation/oslog

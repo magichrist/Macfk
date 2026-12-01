@@ -1,0 +1,22 @@
+id: MAC-LOG-SUDO
+name: Sudo execution recorded
+version: 1
+severity: INFO
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+  event_types: [sudo]
+conditions:
+  all: []
+explanation: >
+  The unified log records a sudo session or command. Privilege use is a
+  security-relevant fact even when the command itself is benign.
+false_positive_notes:
+  - Routine administrative work by an authorised user
+  - Scheduled maintenance tools calling sudo
+recommended_actions:
+  - Identify the invoking user and the command that ran
+  - Compare with the host's normal administrative pattern
+references:
+  - https://developer.apple.com/documentation/oslog

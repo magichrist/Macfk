@@ -1,0 +1,26 @@
+id: MAC-LOG-SUSPICIOUS_COMMAND
+name: Suspicious command pattern in log message
+version: 1
+severity: MEDIUM
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+conditions:
+  all:
+    - field: message
+      operator: matches
+      value: '(?i)(\|\s*(ba)?sh|curl[^\n]*\|\s*(ba)?sh|wget\s+-|base64\s+-[dD]|osascript\s+-[eE]|nc\s+-[eE]|python3?\s+-c|chmod\s+777|spctl\s+--master-disable|csrutil\s+disable)'
+explanation: >
+  A log message contains a command pattern that is common in post-exploitation
+  activity (download-and-pipe, encoded payloads, script execution, permission
+  widening or security control disablement). Pattern matching is a lead, not a
+  verdict: the surrounding process and user context must be reviewed.
+false_positive_notes:
+  - Software installers running encoded bootstrap commands
+  - Developers using curl or python one-liners in build steps
+recommended_actions:
+  - Identify the process that emitted the command and its parent
+  - Verify the command against change or build records
+references:
+  - https://developer.apple.com/documentation/oslog

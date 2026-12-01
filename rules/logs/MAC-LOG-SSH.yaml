@@ -1,0 +1,21 @@
+id: MAC-LOG-SSH
+name: SSH activity recorded
+version: 1
+severity: INFO
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+  event_types: [ssh]
+conditions:
+  all: []
+explanation: >
+  sshd recorded an accepted, failed or session-related event. Remote access
+  is security-relevant even when the authentication succeeded.
+false_positive_notes:
+  - Expected remote administration from a known host
+  - Automated configuration management over SSH
+recommended_actions:
+  - Match the source account and session timing against authorised access
+references:
+  - https://developer.apple.com/documentation/oslog

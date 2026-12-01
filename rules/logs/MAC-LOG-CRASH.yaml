@@ -1,0 +1,22 @@
+id: MAC-LOG-CRASH
+name: Process crash recorded
+version: 1
+severity: MEDIUM
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+  event_types: [crash]
+conditions:
+  all: []
+explanation: >
+  ReportCrash or an explicit crash message recorded an abnormal termination.
+  Crashes are retained because they can accompany exploit attempts or unstable
+  security tooling.
+false_positive_notes:
+  - A known buggy application crashing during normal use
+  - A deliberate crash in a test or development build
+recommended_actions:
+  - Identify the crashing process and whether it recurs
+references:
+  - https://developer.apple.com/documentation/oslog

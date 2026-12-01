@@ -1,0 +1,26 @@
+id: MAC-LOG-EXEC_FROM_TEMP
+name: Execution from a temporary directory
+version: 1
+severity: MEDIUM
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+  event_types: [exec]
+conditions:
+  all:
+    - field: message
+      operator: matches
+      value: '(?i)(/tmp/|/private/tmp/|/var/tmp/)'
+explanation: >
+  A log entry reports execution of an item located under a temporary
+  directory. Temporary paths are commonly used for staged payloads, but are
+  also used by installers and build tools.
+false_positive_notes:
+  - An installer unpacking helpers into /tmp
+  - A build pipeline running binaries from a scratch directory
+recommended_actions:
+  - Identify the executable and its signing status
+  - Determine what placed the file in the temporary directory
+references:
+  - https://developer.apple.com/documentation/oslog

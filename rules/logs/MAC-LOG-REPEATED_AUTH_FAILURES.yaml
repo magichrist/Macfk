@@ -1,0 +1,26 @@
+id: MAC-LOG-REPEATED_AUTH_FAILURES
+name: Repeated authentication failures (timeframed)
+version: 1
+severity: MEDIUM
+confidence: HIGH
+scope:
+  module: log_hunter
+  kind: threshold
+  group_by: [user, process]
+  threshold: 5
+  window_minutes: 60
+  event_types: [auth_failure]
+conditions:
+  all: []
+explanation: >
+  Five or more authentication failures for the same user and process fall
+  inside a 60-minute window. Threshold and window are configurable; the
+  evaluator counts records within a sliding window rather than a fixed bucket.
+false_positive_notes:
+  - A misconfigured client retrying repeatedly with an old password
+  - A scripted login test running on the host
+recommended_actions:
+  - Review the full authentication timeline for this user
+  - Confirm whether the source process is expected to attempt authentication
+references:
+  - https://developer.apple.com/documentation/oslog

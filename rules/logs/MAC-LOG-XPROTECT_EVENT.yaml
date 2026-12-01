@@ -1,0 +1,21 @@
+id: MAC-LOG-XPROTECT_EVENT
+name: XProtect security event
+version: 1
+severity: MEDIUM
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+  event_types: [xprotect_event]
+conditions:
+  all: []
+explanation: >
+  XProtect reported detection, remediation, quarantine or blocking activity.
+  The entry is a security control action, not a verdict about compromise.
+false_positive_notes:
+  - A quarantined file that was intentionally downloaded
+  - A signature update that mentions remediation generically
+recommended_actions:
+  - Identify the file and process named in the event
+references:
+  - https://developer.apple.com/documentation/oslog

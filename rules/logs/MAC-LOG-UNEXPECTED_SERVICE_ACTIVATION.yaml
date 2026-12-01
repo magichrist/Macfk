@@ -1,0 +1,30 @@
+id: MAC-LOG-UNEXPECTED_SERVICE_ACTIVATION
+name: Unexpected launchd service activation
+version: 1
+severity: INFO
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+  event_types: [launchd]
+  exclude_message_contains: ["com.apple."]
+conditions:
+  all:
+    - field: message
+      operator: matches
+      value: 'com\.[A-Za-z0-9._-]+'
+    - field: message
+      operator: matches
+      value: '(started|spawned|launched|launching)'
+explanation: >
+  launchd activated a service label outside the configured known-good
+  baseline (com.apple. by default). The baseline is configurable through
+  detection.known_good_launchd_labels.
+false_positive_notes:
+  - A third-party application with a legitimate launch agent
+  - A developer rebuilding a helper service
+recommended_actions:
+  - Identify the label and match it to an installed application
+  - Inspect the service executable and its trigger
+references:
+  - https://developer.apple.com/documentation/oslog

@@ -1,0 +1,22 @@
+id: MAC-LOG-SYSTEM_EXTENSION_EVENT
+name: System extension lifecycle event
+version: 1
+severity: MEDIUM
+confidence: MEDIUM
+scope:
+  module: log_hunter
+  kind: event
+  event_types: [system_extension_event]
+conditions:
+  all: []
+explanation: >
+  A system extension was approved, rejected, loaded, unloaded, installed or
+  removed. Extensions run with elevated privileges, so lifecycle changes are
+  security-relevant.
+false_positive_notes:
+  - An expected vendor extension updating itself
+  - An administrator approving a known extension
+recommended_actions:
+  - Record the extension bundle identifier and the action taken
+references:
+  - https://developer.apple.com/documentation/oslog
