@@ -1,0 +1,66 @@
+# Honeypot configuration. Runtime options override these values.
+watch:
+  # Alarms are appended as one JSON object per line. /var/log needs root.
+  alarm_log: /var/log/hp-macfk.log
+  # 0 = watch until Ctrl-C / SIGTERM. Otherwise stop after this many seconds.
+  max_seconds: 0
+  # 0 = no event cap. Otherwise stop after this many accesses.
+  max_events: 0
+  # fs_usage syscall names to alarm on. Other operations are ignored.
+  # Metadata checks (stat/getattrlist/access) and close are intentionally not
+  # listed: Finder/Spotlight/QuickLook issue them constantly on Desktop files.
+  operations:
+    - open
+    - openat
+    - open_nocancel
+    - read
+    - read_nocancel
+    - readv
+    - write
+    - write_nocancel
+    - writev
+    - unlink
+    - rename
+    - chmod
+    - chown
+    - symlink
+    - mkdir
+    - rmdir
+    - execve
+    - mmap
+  # Collapse identical syscalls seen within this many seconds (e.g. the many
+  # read events a single `cat` produces). 0 disables deduplication.
+  dedupe_seconds: 1.0
+  # Self-generated noise is excluded by process name (prefix-aware, so
+  # `python3` also excludes `python3.14` as printed by fs_usage).
+  exclude_processes:
+    - fs_usage
+    - macfk
+    - python
+    - python3
+    - Finder
+    - mds
+    - mds_stores
+    - mdworker
+    - mdworker_shared
+    - filecoordinationd
+    - com.apple.quicklook
+    - com.apple.Spotlight
+    - Spotlight
+    - sysmond
+    - launchd
+    - kernel_task
+  # Probe the watched path once at startup to confirm fs_usage can actually
+  # see it. The probe is never alarmed or reported as a finding. If it is not
+  # observed, the session is PARTIAL with a watcher_probe gap.
+  verify_watcher: true
+  # Turn Ctrl-C and SIGTERM into a graceful stop with a summary result.
+  handle_signals: true
+  # fs_usage requires root for system-wide filesystem events.
+  require_root: true
+  # Optional default target when no path is passed on the CLI.
+  target: null
+detection:
+  enabled: true
+  # Analyst confidence for access findings (facts, not verdicts).
+  confidence: high
