@@ -123,7 +123,7 @@ fixtures and fake executors — nothing depends on the developer's Mac.
 
 ## Limitations
 
-- Snapshot only: not continuous telemetry, not an Endpoint Security stream.
+- Snapshot only: not continuous telemetry or a realtime event stream.
   It does not collect every log on the host; the configured window bounds it.
 - Rule matching is a lead, not a verdict. A suspicious command pattern or an
   unusual service label still needs process and user context.

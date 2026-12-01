@@ -1,11 +1,17 @@
 # Honeypot configuration. Runtime options override these values.
 watch:
-  # Alarms are appended as one JSON object per line. /var/log needs root.
+  # The only source is /usr/bin/fs_usage -w -F -f filesys (root required).
+  # It is a sampling source: paths are clipped to 28 bytes, thread IDs are
+  # reported instead of PIDs, and short-lived reads can be missed. A quiet
+  # session is never proof the decoy was unwatched.
   alarm_log: /var/log/hp-macfk.log
-  # 0 = watch until Ctrl-C / SIGTERM. Otherwise stop after this many seconds.
+  # Alarms are appended as one JSON object per line, file mode 0600, flushed
+  # and fsync'ed immediately.
+  # 0 = watch until Ctrl-C / SIGTERM.
   max_seconds: 0
-  # 0 = no event cap. Otherwise stop after this many accesses.
+  # 0 = no alarm cap.
   max_events: 0
+
   # fs_usage syscall names to alarm on. Other operations are ignored.
   # Metadata checks (stat/getattrlist/access) and close are intentionally not
   # listed: Finder/Spotlight/QuickLook issue them constantly on Desktop files.
@@ -16,9 +22,16 @@ watch:
     - read
     - read_nocancel
     - readv
+    - pread
+    - pread_nocancel
     - write
     - write_nocancel
     - writev
+    - pwrite
+    - pwrite_nocancel
+    - sendfile
+    - copyfile
+    - mmap
     - unlink
     - rename
     - chmod
@@ -27,17 +40,17 @@ watch:
     - mkdir
     - rmdir
     - execve
-    - mmap
-  # Collapse identical syscalls seen within this many seconds (e.g. the many
-  # read events a single `cat` produces). 0 disables deduplication.
-  dedupe_seconds: 1.0
-  # Self-generated noise is excluded by process name (prefix-aware, so
-  # `python3` also excludes `python3.14` as printed by fs_usage).
+
+  # Default 0: every access remains observable. A single `cat` can produce
+  # many read events; set >0 only if repeated identical alarms are too noisy.
+  dedupe_seconds: 0
+
+  # Background services that constantly inspect Desktop files. cat, head and
+  # python are deliberately NOT excluded — a real access by them is exactly
+  # what the honeypot should report. Prefix-aware: python3.14 matches python3.
   exclude_processes:
     - fs_usage
     - macfk
-    - python
-    - python3
     - Finder
     - mds
     - mds_stores
@@ -50,6 +63,7 @@ watch:
     - sysmond
     - launchd
     - kernel_task
+
   # Probe the watched path once at startup to confirm fs_usage can actually
   # see it. The probe is never alarmed or reported as a finding. If it is not
   # observed, the session is PARTIAL with a watcher_probe gap.

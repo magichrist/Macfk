@@ -34,6 +34,7 @@ def _executor(lines: list[str]):
 
 
 def _run(**options):
+    # These synthetic tests inject a fs_usage-shaped executor.
     return asyncio.run(
         Honeypot().run(
             {"module_id": "honeypot", "module_version": "1.0.0"}, options

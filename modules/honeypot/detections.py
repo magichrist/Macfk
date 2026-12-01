@@ -46,12 +46,20 @@ def finding_from_observation(
     operation = str(attributes.get("operation") or "access")
     process = attributes.get("process") or "unknown"
     pid = attributes.get("pid")
+    thread_id = attributes.get("thread_id")
     when = str(observation.get("timestamp") or "")
+    # fs_usage prints a thread ID, not a PID. Label it truthfully.
+    actor = (
+        f" (PID {pid})"
+        if pid is not None
+        else (f" (thread {thread_id})" if thread_id is not None else "")
+    )
     description = (
         f"{operation} on honeypot path {path} by process {process}"
-        + (f" (PID {pid})" if pid is not None else "")
+        + actor
         + (f" at {when}" if when else "")
-        + ". The access was observed in realtime and written to the alarm log."
+        + ". The access was observed in realtime and written to the alarm log; "
+        "fs_usage is a sampling source and cannot prove every read was seen."
     )
     return Finding(
         finding_id=uuid4().hex,

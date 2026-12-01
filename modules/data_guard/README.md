@@ -27,9 +27,9 @@ relationships.
 - Sensitive-directory access telemetry
 - Process<->file relationships for every event
 
-Event streams are parsed from synthetic events in tests and from the native
-Endpoint Security/FSEvents bridge in production; collectors are pure functions
-bounded by the event list supplied to them.
+Event streams are parsed from synthetic events in tests and from a future
+native event bridge in production; collectors are pure functions bounded by
+the event list supplied to them.
 
 ## Monitoring lifecycle (T-08-06)
 

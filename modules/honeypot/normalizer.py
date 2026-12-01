@@ -16,8 +16,11 @@ def normalize_event(event: FileAccessEvent, module_id: str = MODULE_ID) -> dict[
     identity: dict[str, Any] = {}
     if event.process:
         identity["name"] = event.process
+    # fs_usage reports a thread ID, never a PID. Keep them in distinct fields.
     if event.pid is not None:
         identity["pid"] = event.pid
+    if event.thread_id is not None:
+        identity["thread_id"] = event.thread_id
 
     return {
         "observation_id": uuid4().hex,
@@ -37,11 +40,13 @@ def normalize_event(event: FileAccessEvent, module_id: str = MODULE_ID) -> dict[
             "path": event.path,
             "process": event.process,
             "pid": event.pid,
+            "thread_id": event.thread_id,
             "fd": event.fd,
             "detail": event.detail,
         },
         "evidence_reference": (
-            f"{module_id}:fs_usage:{event.operation}:pid{event.pid or 'unknown'}"
+            f"{module_id}:fs_usage:{event.operation}:"
+            f"thread{event.thread_id or 'unknown'}"
         ),
     }
 

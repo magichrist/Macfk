@@ -16,6 +16,6 @@
   "object_identity": {
     "path": "/tmp/suspicious.bin"
   },
-  "event_source": "Endpoint Security",
+  "event_source": "Unified Log",
   "raw_evidence_reference": null
 }

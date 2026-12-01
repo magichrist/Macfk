@@ -4,7 +4,7 @@
 **Task:** T-09-07
 **Product:** MacSOC — docs/First.md §8.4, §13 (Agent 9)
 **Status:** Feasibility research only — no product code
-**See also:** `native/docs/01-native-architecture.md` (signing/packaging/approval model shared with Endpoint Security)
+**See also:** `native/oslog_bridge/` (the remaining optional Swift component)
 
 ---
 
@@ -40,7 +40,7 @@ All require dedicated entitlements, code signing, notarization (for distribution
 - `com.apple.developer.networking.dns-proxy` — DNS proxy
 - `com.apple.developer.networking.content-filter` — content filter
 
-The signing/packaging/approval model is shared with Endpoint Security (`native/docs/01-native-architecture.md` §3-4): Developer ID, notarization, `SMAppService` staging/activation, user approval in System Settings → Privacy & Security (or MDM pre-approval), **no silent installation**.
+A Network Extension requires Developer ID signing, notarization, `SMAppService` staging/activation, user approval in System Settings → Privacy & Security (or MDM pre-approval), and **no silent installation**.
 
 ---
 

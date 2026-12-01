@@ -1,11 +1,10 @@
 """Honeypot module entry point implementing the SecurityModule protocol.
 
-``macfk run honeypot <path>`` starts a read-only realtime watch over one file
-or directory. Every open, read, write, close or metadata change detected on
-that path is appended immediately to ``/var/log/hp-macfk.log`` (configurable)
-and returned as an observation and a finding. The watch runs until Ctrl-C, a
-configured time/event limit, or an error; it never blocks or modifies a
-process, and it always terminates the child watcher.
+``macfk run honeypot <path>`` starts a read-only realtime ``fs_usage`` watch
+over one file or directory. Every meaningful access is appended immediately to
+the JSONL alarm log and is also returned as an observation and a finding. The
+watch runs until Ctrl-C, a configured time/event limit, or an error; it never
+blocks or modifies a process, and it always terminates the child watcher.
 """
 
 from __future__ import annotations
@@ -64,10 +63,11 @@ class Honeypot:
             "name": "Honeypot",
             "version": "1.0.0",
             "description": (
-                "Realtime read-only watch over a file or directory. Any access "
-                "(open, read, write, close, metadata change) raises an alarm in "
-                "/var/log/hp-macfk.log and is reported as an observation and a "
-                "finding. Requires root for fs_usage."
+                "Realtime read-only watch over a file or directory using "
+                "fs_usage. Observed accesses raise JSONL alarms and are "
+                "reported as observations and findings. Requires root. "
+                "fs_usage is a sampling source: a quiet session is not proof "
+                "the decoy was unwatched."
             ),
         }
 
@@ -129,6 +129,7 @@ class Honeypot:
         try:
             max_seconds = float(watch_cfg.get("max_seconds") or 0)
             max_events = int(watch_cfg.get("max_events") or 0)
+            dedupe_seconds = float(watch_cfg.get("dedupe_seconds", 0) or 0)
         except (TypeError, ValueError) as exc:
             return _failed(
                 context, module_version, started_at, f"invalid watch limits: {exc}"
@@ -143,9 +144,15 @@ class Honeypot:
         writer.prepare()
         if writer.errors:
             return _failed(context, module_version, started_at, writer.errors[0])
+
         stop = asyncio.Event()
-        installed = self._install_signal_handlers(stop, bool(watch_cfg.get("handle_signals", True)))
+        installed = self._install_signal_handlers(
+            stop, bool(watch_cfg.get("handle_signals", True))
+        )
         executor = runtime.get("executor")
+        verify = bool(
+            watch_cfg.get("verify_watcher", watch_cfg.get("self_test", True))
+        )
 
         try:
             outcome: HoneypotOutcome = await watch(
@@ -157,8 +164,8 @@ class Honeypot:
                 max_events=max_events,
                 operations=operation_set,
                 exclude_processes=excluded,
-                verify=bool(watch_cfg.get("verify_watcher", True)),
-                dedupe_seconds=float(watch_cfg.get("dedupe_seconds", 1.0) or 0),
+                verify=verify,
+                dedupe_seconds=dedupe_seconds,
             )
         finally:
             self._restore_signal_handlers(installed)
@@ -179,7 +186,11 @@ class Honeypot:
             ]
 
         collection_gaps = [
-            CollectionGap(resource=gap, reason=outcome.errors[0] if outcome.errors else "watch unavailable", required_permission=None)
+            CollectionGap(
+                resource=gap,
+                reason=outcome.errors[0] if outcome.errors else "watch unavailable",
+                required_permission=None,
+            )
             for gap in outcome.gaps
         ]
         status = (
@@ -189,7 +200,10 @@ class Honeypot:
         )
         warnings = list(outcome.warnings)
         if not outcome.events and status == ModuleStatus.SUCCESS:
-            warnings.append("no access to the watched path was observed during this session")
+            warnings.append(
+                "no access to the watched path was observed while fs_usage "
+                "was active; this is not proof the decoy was unwatched"
+            )
 
         return ModuleResult(
             module_id=module_id,
@@ -208,10 +222,18 @@ class Honeypot:
                 "watch_mode": "file" if Path(target_path).is_file() else "directory",
                 "watch_duration_seconds": outcome.duration_seconds,
                 "watch_stop_reason": outcome.stop_reason,
+                "event_source": "fs_usage",
                 "alarms_written": outcome.alarms_written,
                 "alarm_log": outcome.alarm_log,
                 "access_events": len(outcome.events),
+                "fs_usage_lines_seen": outcome.lines_seen,
+                "fs_usage_lines_parsed": outcome.lines_parsed,
+                "fs_usage_lines_path_match": outcome.lines_path_match,
+                "fs_usage_lines_op_match": outcome.lines_op_match,
+                "fs_usage_lines_excluded": outcome.lines_excluded,
+                "fs_usage_raw_sample": outcome.raw_sample,
                 "fs_usage_lines_unparsed": outcome.unparsed_lines,
+                "parse_errors": outcome.unparsed_lines,
                 "alarms_deduplicated": outcome.duplicates_suppressed,
                 "observations": len(observations),
                 "findings": len(findings),

@@ -62,7 +62,7 @@ class FileEvent:
     """A single file/system event ingested by DataGuard.
 
     Fields mirror the normalized :class:`core.contracts.Event` shape so the
-    native Endpoint Security bridge (agent-09) can emit the same schema later.
+    a future native event bridge can emit the same schema later.
     """
 
     event_id: str

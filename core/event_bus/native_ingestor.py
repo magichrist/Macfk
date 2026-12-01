@@ -1,10 +1,8 @@
-"""Native event ingestion adapter (T-01-14).
+"""Event ingestion adapter (T-01-14).
 
-Bridges agent-09's framed Unix-socket transport
-(native/endpoint_security/Python/event_consumer.EventConsumer, read-only)
-onto :class:`core.event_bus.EventBus`:
+Bridges an external event source onto :class:`core.event_bus.EventBus`:
 
-* Pulls validated event dicts from the transport consumer's queue.
+* Pulls validated event dicts from the source's queue.
 * Converts each to a :class:`BusEvent`, aligned to the shared
   ``core.contracts.Event`` contract, and publishes onto the bounded
   ``EventBus`` queue.
@@ -14,8 +12,7 @@ onto :class:`core.event_bus.EventBus`:
 * Keeps a bounded replay buffer of recently ingested events so they can be
   replayed onto the bus after a restart/recovery.
 
-The transport *source* is duck-typed: any object with
-``receive(timeout) -> dict | None`` (matching agent-09's ``EventConsumer``)
+The source is duck-typed: any object with ``receive(timeout) -> dict | None``
 plus ``start()``/``stop()``. The caller owns the bus and source lifecycle:
 start the bus and source before calling :meth:`start`.
 

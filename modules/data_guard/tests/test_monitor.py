@@ -2,7 +2,7 @@
 
 Covers: clean start/stop, bounded queues with event-loss reporting, restart
 after stop, and no leaked dispatch tasks. Synthetic events only; real FSEvents
-delivery is the native bridge (agent-09) and is not a prerequisite here.
+delivery is a future native bridge and is not a prerequisite here.
 """
 
 from __future__ import annotations

@@ -8,9 +8,9 @@ The monitor owns a bounded asyncio queue and a single dispatch loop:
 * ``stop()`` drains the queue then ends the dispatch loop — no leaked tasks.
 * Restarting after stop works.
 
-Real FSEvents delivery requires the native Endpoint Security component
-(agent-09). Until then, events are ingested through :meth:`ingest`, which is
-also the seam for synthetic events in tests and for the future native bridge.
+Real FSEvents delivery requires a native event bridge. Until then, events
+are ingested through :meth:`ingest`, which is also the seam for synthetic
+events in tests and for a future native bridge.
 FSEvents is directory-change notification, not complete file-access auditing;
 it must not be described as recording every file access or modification.
 """

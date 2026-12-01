@@ -62,7 +62,7 @@
     },
     "event_source": {
       "type": "string",
-      "description": "Event source, e.g. Endpoint Security, FSEvents, Unified Log"
+      "description": "Event source, e.g. FSEvents, Unified Log, osquery"
     },
     "raw_evidence_reference": {
       "type": ["string", "null"],

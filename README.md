@@ -75,20 +75,32 @@ cap are all recorded in `statistics`.
 
 **Live file honeypot.** `honeypot` is the one realtime module: it watches a
 file or directory until Ctrl-C and appends every detected access to
-`/var/log/hp-macfk.log`. It uses `fs_usage`, which needs root, so run it with
-`sudo`:
+`/var/log/hp-macfk.log`:
 
 ```sh
 sudo macfk run honeypot /path/to/honeyfile                    # watch until Ctrl-C
 sudo macfk run honeypot /path/to/directory -w /tmp/hp.jsonl   # -w = the alarm log
 ```
 
+Its only source is macOS **`fs_usage`** (`-w -F -f filesys`), which needs root.
+It observes opens, reads, writes, memory maps, renames, deletes and permission
+changes on ordinary files, including accesses by `cat`, `head`, editors and
+scripts. `fs_usage` is a sampling source: paths are clipped, thread IDs are
+reported instead of PIDs, and short-lived reads can be missed — a quiet
+session is never proof the decoy was unwatched. See
+`modules/honeypot/README.md` for the PTY streaming design, configuration and
+manual verification.
+
 For `honeypot` only, `-w`/`--write` names the **alarm log**, not a ModuleResult
 JSON export — the module's durable output is the realtime log. The default
 `/var/log/hp-macfk.log` is not used when `-w` is given. Each access becomes an
-observation and a finding; the log is one JSON object per line.
-`watch.max_seconds` and `watch.max_events` in `modules/honeypot/config.yaml`
-can bound a session. Everything else remains a read-only snapshot.
+observation and a finding; the log is one JSON object per line, mode `0600`.
+On stderr the module prints a
+`watch: source=fs_usage alarms=… events=… stop=… dedup=… unparsed=… log=…`
+summary, and any early watcher exit or failed probe becomes an error and a
+collection gap rather than a silent `SUCCESS`. `watch.max_seconds` and
+`watch.max_events` in `modules/honeypot/config.yaml` can bound a session.
+Everything else remains a read-only snapshot.
 
 **Command families** (the old `modules`, `list`, `reports`, `doctor` and `validate`
 aliases still work, but print a deprecation note):
@@ -171,7 +183,9 @@ override them. A few settings that change real behavior:
 | `log_hunter.export.max_records` | `5000` | safety cap on exported observations; reaching it is a warning |
 | `log_hunter.detection.auth_failure_threshold` / `..._window_minutes` | `5` / `60` | sliding-window brute-force rule |
 | `log_hunter.detection.off_hours_start` / `..._end` | `22:00` / `06:00` | UTC window for the off-hours privilege rule |
-| `honeypot.watch.alarm_log` | `/var/log/hp-macfk.log` | where realtime access alarms are appended |
+| `honeypot.watch.alarm_log` | `/var/log/hp-macfk.log` | where realtime access alarms are appended (mode `0600`) |
+| `honeypot.watch.dedupe_seconds` | `0` | `0` keeps every distinct access observable |
+| `honeypot.watch.verify_watcher` | `true` | live `/bin/cat` probe; tagged, never alarmed |
 | `honeypot.watch.max_seconds` / `max_events` | `0` / `0` | bounds for a watch session (`0` = until Ctrl-C) |
 | `malware_hunter.scan.paths` | `/tmp`, LaunchAgents/LaunchDaemons, `/usr/local/bin` | executable scan roots |
 | `malware_hunter.scanners.enable_yara` / `enable_clamav` | `true` | optional scanners; absence becomes one warning, not a crash |
@@ -191,14 +205,14 @@ modules/            16 investigation modules (collector/normalizer/detections/mo
 rules/              declarative YAML rules, grouped by domain
 apps/launcher/      legacy module runner
 integrations/       optional YARA and ClamAV adapters
-native/             optional Swift components; see native/docs/native-install.md
+native/             optional Swift components (OSLog bridge); see native/oslog_bridge/
 ```
 
 `core/contracts` defines the shared `ModuleResult`, `Observation`, `Finding` and
 `Evidence` shapes. The manager validates every manifest and result against the
 schemas, and isolates failures so one broken module cannot take down a run.
 `core/api` is the single adapter the CLI uses to reach modules, findings,
-evidence and storage. Native Endpoint Security collection is notification-only.
+evidence and storage. Honeypot's realtime watch uses `fs_usage` directly.
 
 Output is either an analyst table or machine JSON — there is no separate
 interactive application to learn. Tables carry icon *and* label for severity, so
@@ -255,11 +269,10 @@ present in this checkout — they do not indicate a failing module.
 | `log_hunter` says "export cap reached" | more relevant records than `export.max_records` | raise the cap, narrow the window, or disable a noisy rule |
 | No findings, but many observations | rules matched no suspicious fact | check `macfk tools info <id>` and the module's `rules/` directory |
 | Table looks plain or wide | `--no-color`, narrow terminal, or machine format | drop `--no-color`; widen the terminal; use the default human table |
-| `honeypot` fails with "needs root" | `fs_usage` needs root (and `/var/log` if using the default alarm log) | run `sudo macfk run honeypot <path> -w <writable-log>` |
+| `honeypot` fails with "needs root" | `fs_usage` needs root, and the default `/var/log` alarm log is root-owned | run `sudo macfk run honeypot <path> -w <writable-log>` |
 | `-w` produced no JSON for `honeypot` | expected: `-w` is the alarm log for this module | open the path passed to `-w`; other modules still export JSON |
-| `honeypot` reports no access | the watched path was untouched, or `fs_usage` exited early | check `statistics.watch_stop_reason`; if `watcher_exited`, run `sudo fs_usage -w -F -f filesys` to see the tool's error |
-| `honeypot` misses a long path | `fs_usage` clips pathnames to 28 bytes | already handled via `-F` and clipped-path matching; keep the watched path short if in doubt |
-| `honeypot` says `watcher_probe` | `fs_usage` is running but cannot see the watched path | run `sudo fs_usage -w -F -f filesys` in another terminal while touching the file |
+| `honeypot` reports no access | either the decoy was untouched or the watcher died early | read the `watch:` line and `statistics.watch_stop_reason`: `stop=watcher_exited` / `probe_failed` means no reliable watch; `stop=signal` with `alarms=0` is a quiet watch |
+| `honeypot` misses a long path | `fs_usage` clips pathnames to 28 bytes | handled via `-F` and string-only clipped-path matching; keep the watched path short if in doubt |
 | `honeypot` fills the log without user activity | Finder/Spotlight/QuickLook metadata checks are filtered; only open/read/write/unlink/rename and similar alarm by default | keep `watch.exclude_processes`, `watch.operations` and `watch.dedupe_seconds` at their defaults |
 | `macfk` not found | package not installed in the active env | run `scripts/dev_setup.sh` and use `.venv/bin/macfk` |
 

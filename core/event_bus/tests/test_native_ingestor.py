@@ -1,34 +1,24 @@
-"""Tests for the native event ingestion adapter (T-01-14).
+"""Tests for the event ingestion adapter (T-01-14).
 
 Synthetic fixtures only; nothing depends on the developer's live Mac. The
-transport source is duck-typed (any object with ``receive(timeout)`` plus
-``start()``/``stop()``), matching agent-09's
-``native.endpoint_security.Python.event_consumer.EventConsumer``.
+source is duck-typed: any object with ``receive(timeout)`` plus
+``start()``/``stop()``.
 """
 
 from __future__ import annotations
 
 import asyncio
-import json
-import os
 import queue
-import socket
-import struct
-import tempfile
 from queue import Empty
 
 from core.event_bus.bus import BusEvent, EventBus
 from core.event_bus.native_ingestor import IngestionStats, NativeEventIngestor
 
-# agent-09 transport — read-only import; proves alignment with the framed
-# Unix-socket contract (length-prefixed JSON, 4-byte big-endian header).
-from native.endpoint_security.Python.event_consumer import EventConsumer
-
 
 def _event(
     event_id: str = "e-1",
     event_type: str = "process_exec",
-    source: str = "Endpoint Security",
+    source: str = "synthetic",
     **extra: object,
 ) -> dict:
     obj = {
@@ -47,7 +37,7 @@ def _event(
 
 
 class _FakeSource:
-    """In-memory stand-in for agent-09's EventConsumer."""
+    """In-memory stand-in for a duck-typed event source."""
 
     def __init__(self) -> None:
         self._q: queue.Queue[dict | None] = queue.Queue()
@@ -322,119 +312,3 @@ def test_replay_capacity_validation() -> None:
     else:
         raise AssertionError("replay_capacity=0 should raise ValueError")
 
-
-# ---------------------------------------------------------------------------
-# Integration with agent-09's real framed Unix-socket transport.
-# ---------------------------------------------------------------------------
-
-
-def _build_frames(events):
-    frames = b""
-    for ev in events:
-        payload = json.dumps(ev).encode("utf-8")
-        frames += struct.pack("!I", len(payload)) + payload
-    return frames
-
-
-def test_integration_with_agent09_transport() -> None:
-    """End-to-end: real EventConsumer over a real Unix socket into the bus."""
-    socket_path = os.path.join(
-        tempfile.gettempdir(), f"macsoc-ingest-test-{os.getpid()}.sock"
-    )
-    events = [_event(event_id=f"e-{i}") for i in range(3)]
-
-    async def _go() -> None:
-        consumer = EventConsumer(socket_path)
-        bus = EventBus(maxsize=64)
-        received: list[BusEvent] = []
-        bus.subscribe("*", received.append)
-        drops: list[dict] = []
-        adapter = NativeEventIngestor(bus, consumer, on_backpressure=drops.append)
-        await bus.start()
-        consumer.start()
-        adapter.start()
-        try:
-            # Produce framed events on a client socket (matches EventFraming.swift).
-            client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            client.connect(socket_path)
-            try:
-                client.sendall(_build_frames(events))
-            finally:
-                client.close()
-            assert await _wait_until(lambda: adapter.stats.ingested >= 3, timeout=10)
-        finally:
-            adapter.stop()
-            consumer.stop()
-            await bus.stop()
-
-        assert adapter.stats.received == 3
-        assert adapter.stats.ingested == 3
-        assert adapter.stats.dropped == 0
-        assert drops == []
-        assert len(received) == 3
-        assert [r.type for r in received] == [
-            "process_exec",
-            "process_exec",
-            "process_exec",
-        ]
-        try:
-            os.unlink(socket_path)
-        except OSError:
-            pass
-
-    _run(_go())
-
-
-def test_integration_with_agent09_transport_reports_drops() -> None:
-    """Bounded bus under a burst from the real transport reports drops."""
-    socket_path = os.path.join(
-        tempfile.gettempdir(), f"macsoc-ingest-burst-{os.getpid()}.sock"
-    )
-    total = 150
-
-    async def _go() -> None:
-        consumer = EventConsumer(socket_path)
-        bus = EventBus(maxsize=8)
-
-        async def slow_handler(event: BusEvent) -> None:
-            await asyncio.sleep(0.02)
-
-        bus.subscribe("process_exec", slow_handler)
-        drops: list[dict] = []
-        adapter = NativeEventIngestor(bus, consumer, on_backpressure=drops.append)
-        await bus.start()
-        consumer.start()
-        adapter.start()
-        try:
-            client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            client.connect(socket_path)
-            try:
-                frames = _build_frames(
-                    [_event(event_id=f"e-{i}", i=i) for i in range(total)]
-                )
-                client.sendall(frames)
-            finally:
-                client.close()
-            assert await _wait_until(
-                lambda: (
-                    adapter.stats.received >= total
-                    and (adapter.stats.ingested + adapter.stats.dropped) >= total
-                ),
-                timeout=15,
-            )
-        finally:
-            adapter.stop()
-            consumer.stop()
-            await bus.stop()
-
-        assert adapter.stats.received == total
-        assert bus.queue_size <= 8
-        assert adapter.stats.dropped > 0
-        assert len(drops) == adapter.stats.dropped
-        assert adapter.stats.ingested + adapter.stats.dropped == total
-        try:
-            os.unlink(socket_path)
-        except OSError:
-            pass
-
-    _run(_go())

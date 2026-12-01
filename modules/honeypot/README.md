@@ -1,130 +1,165 @@
 # Honeypot — realtime file-access decoy
 
-A read-only, realtime watch over one file or directory. When anything opens,
-reads, writes, closes or changes metadata on the watched path, Honeypot
-appends an alarm to `/var/log/hp-macfk.log` and reports the access as an
-observation and a finding. It never blocks, kills, or modifies the process
-that touched the decoy, and it never writes to the watched path.
+A read-only, observation-only watcher for **one ordinary file or directory**.
+When another process touches the decoy, the module identifies the process,
+classifies the operation and immediately appends a JSON-lines alarm. It never
+blocks, kills, quarantines or modifies anything, and never writes to the
+watched path.
 
-## Usage
+It is the only module that runs continuously; every other module takes a
+bounded snapshot and exits.
+
+## Invocation
 
 ```sh
-sudo macfk run honeypot /path/to/honeyfile
-sudo macfk run honeypot /path/to/honeyfile -w /tmp/my-alarms.jsonl
-sudo macfk run honeypot /path/to/directory
+sudo macfk run honeypot ~/Desktop/Lab01.md -w ~/Desktop/hp.log
 ```
 
-**`-w`/`--write` is special here.** Honeypot's durable output is the alarm
-log, so `-w <path>` names that log instead of a ModuleResult JSON export. When
-`-w` is given, `/var/log/hp-macfk.log` is not used at all. The chosen file is
-created empty at startup and appended to for every access; the summary table
-is still printed, but no JSON result file is written. All other modules keep
-the normal `-w` = raw JSON export behavior.
+- `macfk run` accepts an optional target argument, passed to the module as
+  `options["target_path"]`.
+- For `honeypot` only, `-w`/`--write` names the **alarm log**, not a
+  `ModuleResult` JSON export. Other modules keep the raw-JSON `-w` behaviour.
+- The alarm log is created (mode `0600`) if absent and appended to, never
+  overwritten. Each alarm is one JSON object, flushed and `fsync`ed.
+- The watch runs until Ctrl-C / SIGTERM, `watch.max_seconds` or
+  `watch.max_events`. On stderr the CLI prints:
 
-The watch runs until **Ctrl-C** (or SIGTERM), after which a summary
-`ModuleResult` is rendered. A missing path or missing root fails with an
-explicit message instead of pretending the file is watched.
+  ```
+  watch: source=fs_usage alarms=0 events=0 stop=signal dedup=0 unparsed=0 log=…
+  ```
 
-## How it works
+  `stop=watcher_exited`, `stop=probe_failed` or any `gaps` entry means the
+  watch was not healthy; `stop=signal` with `alarms=0` is a genuinely quiet
+  watch. A quiet session is never proof the decoy was unwatched.
 
-```text
-sudo macfk run honeypot <path>
-        ↓
-resolve target (symlinks, e.g. /etc → /private/etc)
-        ↓
-fs_usage -w -f filesys            (streamed, root only)
-        ↓
-parse syscall + fd + path + process.pid
-        ↓
-match target ──→ alarm JSONL in /var/log/hp-macfk.log (flushed immediately)
-        ↓
-observations + findings + session statistics
+## Architecture
+
+```
+/usr/bin/fs_usage -w -F -f filesys
+        │  stdout attached to a PTY (line-buffered)
+        ▼
+modules/honeypot/collector.py
+   parse → string-only path match → noise filter → dedupe
+        → AlarmWriter (0600, immediate fsync)
+        → observations → findings → statistics
 ```
 
-- **Path events** (`open`, `unlink`, `rename`, `stat`, …) are matched directly.
-  `fs_usage` prints only 28 bytes of a pathname, so `-F` keeps the front of a
-  clipped path and matching also accepts front- or tail-clipped fragments.
-- **Descriptor events** (`read`, `write`, `close`, …) are correlated back to
-  the path recorded at `open`, keyed by `(pid, fd)`.
-- At startup the module reads the watched path with `/bin/cat` and waits
-  briefly to confirm `fs_usage` can see it (`watch.verify_watcher`, on by
-  default). The probe is never alarmed or reported as a finding; if it is not
-  observed, the run is `PARTIAL` with a `watcher_probe` gap. This catches a
-  watcher that is alive but blind.
-- **Metadata noise is ignored by default.** `stat`/`getattrlist`/`access`
-  and `close` are not alarm operations: Finder, Spotlight (`mds`,
-  `mds_stores`, `mdworker_shared`), QuickLook and `filecoordinationd` issue
-  them continuously on every Desktop file. Those processes are also excluded
-  by name. Enable the metadata operations explicitly if an investigation
-  needs them.
-- If `fs_usage` exits on its own before you stop the watch, the run is
-  `PARTIAL` with a collection gap — a dead watcher is never reported as a
-  silent `SUCCESS`. The gap includes the tool's stderr and a direct check
-  command.
-- The module's own filesystem noise is excluded by process name with prefix
-  matching (`python3` also excludes `python3.14`), and path matching uses
-  strings only — no `stat`/`resolve()` per event, which would otherwise feed
-  `fs_usage` and create a self-sustaining alarm flood.
-- Repeated identical syscalls (many `read`s from one `cat`) are collapsed
-  within `watch.dedupe_seconds`; the suppressed count is reported in
-  `statistics.alarms_deduplicated`.
-- Unparseable lines are counted, never fabricated into events.
-- Self-generated noise (`fs_usage`, `macfk`, `python3`) is excluded by
-  process name.
+`fs_usage` fully buffers stdout when it is a pipe: short-lived `open`/`read`
+lines from `cat` or `head` can sit in a 4 KiB buffer and be lost when the
+child is killed on Ctrl-C. The collector gives the child a **pseudo-terminal**
+as stdout so libc line-buffers each line, and drains the PTY once more after
+stop before terminating the child.
 
-## Alarm log
+The Python module preserves the `SecurityModule` / `ModuleResult` contract and
+reuses the shared subprocess, observation and finding machinery.
 
-One JSON object per line, appended and flushed for every access:
+## What is detected
+
+| Operation | Alarm? |
+|---|---|
+| `open`, `openat`, `open_nocancel` | yes |
+| `read`, `read_nocancel`, `readv`, `pread`, `pread_nocancel` | yes |
+| `write`, `write_nocancel`, `writev`, `pwrite`, `pwrite_nocancel`, `sendfile`, `copyfile` | yes |
+| `mmap` | yes |
+| `unlink`, `rename`, `chmod`, `chown`, `symlink`, `mkdir`, `rmdir`, `execve` | yes |
+| `close` and metadata-only lookups (`stat`, `access`, …) | no — noise, not an access decision |
+
+**Important distinction:** an `open` is evidence that a process opened the
+decoy. It is not a byte-level measurement of data consumed; `fs_usage` is a
+sampling source and has no guaranteed delivery for short-lived reads.
+
+## Detection behaviour
+
+- **File mode:** exact path and its `/private` alias. **Directory mode:** the
+  directory itself and every descendant.
+- **Path matching is string-only.** Aliases and symlink targets are resolved
+  once at startup. No `stat`, `lstat` or `resolve()` is called per event — that
+  invariant prevents the self-feeding alarm loop seen in the old collector.
+  Clipped paths are matched only when the fragment is unambiguous; a clean
+  parent directory or a bare filename is never treated as a clipped path.
+- **Process attribution:** fs_usage prints `process.N` where `N` is a **thread
+  ID**. It is stored in `thread_id`, never labelled `pid`. The real `pid` stays
+  `null` because the source cannot provide one.
+- **Noise:** only background Desktop services (Finder, Spotlight, QuickLook,
+  filecoordinationd, …), `fs_usage` and `macfk` are excluded by default.
+  `cat`, `head`, `tail`, `grep` and `python` are **not** excluded — reading the
+  decoy with them is exactly what should alarm.
+- **Deduplication:** `watch.dedupe_seconds` defaults to `0`, so repeated
+  accesses remain observable. When enabled, dedupe ignores thread IDs, so two
+  processes are never collapsed into one. Suppressed counts are reported.
+- **Probe:** at startup the module reads the decoy with `/bin/cat` and requires
+  the watcher to see it. The probe is tagged and never becomes an alarm or a
+  finding. A failed probe is a collection gap.
+- **Honesty:** an early watcher exit, a PTY failure, an unwritable alarm log or
+  a failed probe becomes an error and a collection gap — never a silent
+  `SUCCESS`.
+
+## Alarm format
 
 ```json
-{"alarm":"honeypot_file_access","module":"honeypot","timestamp":"2026-12-01T12:00:00+00:00","native_timestamp":"12:00:00.123456","target":"/private/etc/hosts","operation":"read","process":"cat","pid":4242,"fd":"9","detail":"read F=9"}
+{"alarm":"honeypot_file_access","module":"honeypot",
+ "timestamp":"2026-12-01T12:00:00+00:00","native_timestamp":"12:00:00.123456",
+ "target":"/Users/me/Desktop/Lab01.md","operation":"open",
+ "process":"cat","thread_id":4242,"fd":"9",
+ "detail":"open F=9 /Users/me/Desktop/Lab01.md cat.4242"}
 ```
 
-No process is stopped and no file is copied. If the alarm log cannot be
-written, the watch reports a collection gap and `PARTIAL` rather than silently
-dropping alarms.
+`thread_id` is a thread ID, not a PID; there is no `pid` field because
+`fs_usage` cannot supply one. Unavailable fields are omitted or `null`, never
+invented.
 
 ## Configuration
 
-`config.yaml` (overridable by module options):
-
-| Setting | Default | Effect |
+| Key | Default | Meaning |
 |---|---|---|
-| `watch.alarm_log` | `/var/log/hp-macfk.log` | alarm destination (JSONL); overridden by CLI `-w` |
-| `watch.max_seconds` | `0` | stop after N seconds; `0` = until interrupted |
-| `watch.max_events` | `0` | stop after N accesses; `0` = no cap |
-| `watch.operations` | open/read/write/close plus metadata ops | syscalls that alarm |
-| `watch.exclude_processes` | `fs_usage`, `macfk`, python variants, Finder, Spotlight (`mds*`), QuickLook, `filecoordinationd`, `launchd`, kernel | prefix-aware background-noise filter |
-| `watch.dedupe_seconds` | `1.0` | collapse identical alarms in this window (`0` = off) |
-| `watch.verify_watcher` | `true` | probe the path at startup; fail `PARTIAL` if the watcher is blind |
-| `watch.handle_signals` | `true` | turn Ctrl-C/SIGTERM into a graceful stop |
-| `watch.require_root` | `true` | refuse to start without root |
-| `watch.target` | `null` | optional default path when no CLI argument is given |
-| `detection.enabled` / `confidence` | `true` / `high` | findings for observed accesses |
+| `watch.alarm_log` | `/var/log/hp-macfk.log` | JSONL alarm path (0600) |
+| `watch.max_seconds` / `max_events` | `0` / `0` | session bounds; `0` = until stopped |
+| `watch.operations` | see `config.yaml` | alarm-worthy fs_usage syscalls |
+| `watch.dedupe_seconds` | `0` | `0` = keep every distinct access |
+| `watch.exclude_processes` | background services | `cat`/`head`/`python` are never in this list |
+| `watch.verify_watcher` | `true` | live `/bin/cat` probe; tagged, never alarmed |
+| `watch.handle_signals` | `true` | graceful Ctrl-C / SIGTERM |
+| `watch.require_root` | `true` | needed for fs_usage and the default root-owned log |
+| `detection.enabled` / `confidence` | `true` / `high` | findings from access observations |
 
-## Outputs
+Runtime options shallow-merge into `watch` and `detection`.
 
-- **Observations**: `file_access`, with the original fs_usage timestamp,
-  operation, path, process identity and FD.
-- **Findings**: `MAC-HONEY-FILE-ACCESS` per access. Severity reflects the
-  operation (`write`/`unlink`/`rename`/`chmod` are HIGH; open/read/exec are
-  MEDIUM; others LOW). It is a fact, not a verdict about the process.
-- **Statistics**: resolved target, file vs directory mode, duration, stop
-  reason, alarms written, access count, unparsed-line count and alarm path.
-- **Honest gaps**: a failed watcher or alarm writer becomes an error and a
-  collection gap; a quiet session is `SUCCESS` with a warning.
+## Manual verification (requires root)
 
-## Permissions and limitations
+```sh
+printf 'honeypot test\nsecond line\n' > ~/Desktop/honeypot-test.txt
+: > ~/Desktop/honeypot-test.log
+sudo macfk run honeypot ~/Desktop/honeypot-test.txt -w ~/Desktop/honeypot-test.log
+```
 
-- **Root is required.** `fs_usage` uses the kernel tracing facility. The
-  default alarm log also lives in root-owned `/var/log`; with `-w <path>` you
-  choose a different destination, but root is still needed for the watch
-  itself. Without root, the module fails with sudo guidance that names the
-  actual destination.
-- Coverage follows `fs_usage`: very short-lived accesses and kernel-internal
-  reads may not be visible. Descriptor correlation depends on seeing the
-  matching `open` first.
-- The watch is read-only. It cannot block, quarantine or terminate anything.
-- The manifest timeout is 24 hours; normal use ends with Ctrl-C well before
-  that. A background/detached daemon is deliberately out of scope.
-- Synthetic fixtures only in tests; nothing depends on the developer's Mac.
+In a second terminal, with the watcher running:
+
+```sh
+cat ~/Desktop/honeypot-test.txt
+head -n 1 ~/Desktop/honeypot-test.txt
+tail -n 1 ~/Desktop/honeypot-test.txt
+grep test ~/Desktop/honeypot-test.txt
+python3 -c 'from pathlib import Path; print(Path.home().joinpath("Desktop/honeypot-test.txt").read_text())'
+ls ~/Desktop              # directory mode only
+```
+
+Expected: one or more JSONL alarms per operation, with `process` `cat`, `head`,
+`tail`, `grep`, `python3` etc. and a `thread_id` (never a fabricated PID).
+Repeat an operation after a second — with `dedupe_seconds: 0` it must appear
+again. Stop with Ctrl-C and check the `watch:` line on stderr.
+
+Negative checks: reading an unrelated file must not alarm; the watcher's own
+log writes must not alarm; a quiet healthy session must report
+`stop=signal alarms=0`.
+
+## Limitations
+
+- **Root is required** for `fs_usage`; without it the module fails with an
+  explicit `sudo` diagnostic instead of pretending the decoy is unwatched.
+- `fs_usage` is a **sampling** source: paths are clipped to 28 bytes and
+  short-lived reads can be missed. A quiet session is not proof of no access.
+- It reports **thread IDs**, not PIDs. Attribution to a PID requires external
+  correlation.
+- Only `/private` path aliasing is handled; other symlinks are matched by path
+  string, not by inode identity.
+- No background daemon, web server, database or persistence is introduced.

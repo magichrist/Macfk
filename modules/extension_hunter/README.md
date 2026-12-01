@@ -73,4 +73,4 @@ Apple-signed extensions are allowlisted. `trusted_teams` in `config.yaml`
 - Extension bundle paths are discovered under `/Library/SystemExtensions`; bundles
   elsewhere are not inspected for signing.
 - Extension history is not available from a read-only snapshot source.
-- Endpoint Security subscriptions are not enumerated here.
+- Continuous system-extension activity is not enumerated here.

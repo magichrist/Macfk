@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 
 from core.execution.subprocess_runner import SubprocessResult
 from modules.honeypot.collector import (
@@ -14,6 +15,7 @@ from modules.honeypot.collector import (
     _build_fs_usage_command,
     ensure_root,
     parse_fs_usage_line,
+    stream_command_via_pty,
     watch,
 )
 from modules.honeypot.models import FileAccessEvent
@@ -149,7 +151,9 @@ def test_watch_correlates_descriptor_reads_to_opened_path(tmp_path) -> None:
         )
     )
     assert [e.operation for e in outcome.events] == ["open", "read"]
-    assert outcome.events[1].pid == 77
+    # fs_usage prints a thread ID; it must never be presented as a PID.
+    assert outcome.events[1].pid is None
+    assert outcome.events[1].thread_id == 77
 
 
 def test_watch_honours_max_events_and_exclusions(tmp_path) -> None:
@@ -302,7 +306,7 @@ def _streaming_fake(emit: bool):
 
 def test_startup_probe_confirms_watcher_without_alarms(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(
-        "modules.honeypot.collector.stream_command_until_stopped",
+        "modules.honeypot.collector.stream_command_via_pty",
         _streaming_fake(emit=True),
     )
     outcome = asyncio.run(
@@ -320,7 +324,7 @@ def test_startup_probe_confirms_watcher_without_alarms(monkeypatch, tmp_path) ->
 
 def test_startup_probe_failure_is_reported(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(
-        "modules.honeypot.collector.stream_command_until_stopped",
+        "modules.honeypot.collector.stream_command_via_pty",
         _streaming_fake(emit=False),
     )
     outcome = asyncio.run(
@@ -411,3 +415,46 @@ def test_dedupe_ignores_thread_ids(monkeypatch, tmp_path) -> None:
     )
     assert len(outcome.events) == 1
     assert outcome.duplicates_suppressed == 4
+
+
+def test_pty_stream_captures_line_buffered_output_before_stop() -> None:
+    """A PTY gives the child line buffering; lines arrive before Ctrl-C."""
+    # No -u and no flush(): with a plain pipe these lines would be buffered and
+    # lost when the child is terminated. A PTY must make them available.
+    code = "import time\nprint('pty-first')\nprint('pty-second')\ntime.sleep(10)\n"
+    received: list[str] = []
+    stop = asyncio.Event()
+
+    async def go():
+        async def stopper():
+            await asyncio.sleep(0.5)
+            stop.set()
+
+        asyncio.create_task(stopper())
+        return await stream_command_via_pty(
+            [sys.executable, "-c", code], on_line=received.append, stop=stop
+        )
+
+    result = asyncio.run(go())
+    assert "pty-first" in received
+    assert "pty-second" in received
+    assert result.error is None
+    assert result.exited_early is False
+    assert stop.is_set()
+
+
+def test_pty_stream_drains_lines_and_flags_early_exit() -> None:
+    """Lines written just before a child exits are drained, not lost."""
+    code = "print('drained-on-exit')\n"
+    received: list[str] = []
+    result = asyncio.run(
+        stream_command_via_pty(
+            [sys.executable, "-c", code],
+            on_line=received.append,
+            stop=asyncio.Event(),
+            max_seconds=5,
+        )
+    )
+    assert "drained-on-exit" in received
+    assert result.exited_early is True
+    assert result.exit_code == 0

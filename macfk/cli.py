@@ -1679,6 +1679,33 @@ def run_module(
     result, overall = _run_module_full(out, core, module_id, context, options)
     if result is None:
         raise typer.Exit(code=EXIT_RUN_FAILED)
+    if module_id == "honeypot":
+        # A quiet honeypot is ambiguous without these numbers: did it see no
+        # access, or did fs_usage exit early? Show both on stderr.
+        stats = dict(getattr(result, "statistics", {}) or {})
+        out.summary(
+            "watch: "
+            f"source={stats.get('event_source', 'fs_usage')} "
+            f"alarms={stats.get('alarms_written', 0)} "
+            f"events={stats.get('access_events', 0)} "
+            f"stop={stats.get('watch_stop_reason', '?')} "
+            f"lines={stats.get('fs_usage_lines_seen', 0)} "
+            f"parsed={stats.get('fs_usage_lines_parsed', 0)} "
+            f"path={stats.get('fs_usage_lines_path_match', 0)} "
+            f"op={stats.get('fs_usage_lines_op_match', 0)} "
+            f"excl={stats.get('fs_usage_lines_excluded', 0)} "
+            f"dedup={stats.get('alarms_deduplicated', 0)} "
+            f"unparsed={stats.get('fs_usage_lines_unparsed', 0)} "
+            f"log={stats.get('alarm_log', '-')}"
+        )
+        if not stats.get("alarms_written", 0):
+            # A quiet watch is ambiguous. Show a bounded sample of the lines
+            # that could plausibly concern the decoy so one run is diagnostic.
+            sample = list(stats.get("fs_usage_raw_sample") or [])[:5]
+            if sample:
+                out.summary("fs_usage raw sample (up to 5 lines):")
+                for line in sample:
+                    out.summary(f"  {line[:300]}")
     if write_path and not honeypot_log:
         _write_run_result_json(write_path, result, overall)
     raise typer.Exit(
